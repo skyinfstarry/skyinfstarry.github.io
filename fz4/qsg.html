@@ -5,309 +5,311 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>切水果 · 商城存档版</title>
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;}
-  html,body{height:100%;overflow:hidden;background:#0d0a06;}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
-  }
-  #game{
-    position:fixed;inset:0;width:100%;height:100%;display:block;
-    touch-action:none;cursor:crosshair;
-  }
-  #hud{
-    position:fixed;top:0;left:0;right:0;
-    padding:14px 18px;
-    display:flex;justify-content:space-between;align-items:center;
-    pointer-events:none;gap:8px;
-  }
-  #score{
-    font-size:30px;font-weight:900;color:#fff;letter-spacing:1px;
-    text-shadow:0 0 18px rgba(255,190,80,.9),0 2px 6px rgba(0,0,0,.8);
-    font-variant-numeric:tabular-nums;flex-shrink:0;
-  }
-  #coinHud{
-    font-size:20px;font-weight:900;color:#ffd166;
-    text-shadow:0 0 16px rgba(255,200,80,.85),0 2px 6px rgba(0,0,0,.8);
-    font-variant-numeric:tabular-nums;flex-shrink:0;
-  }
-  #lives{
-    font-size:18px;letter-spacing:2px;white-space:nowrap;
-    filter:drop-shadow(0 2px 8px rgba(255,80,80,.6));
-    text-align:right;flex-shrink:1;min-width:0;overflow:hidden;
-  }
-
-  .overlay{
-    position:fixed;inset:0;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    background:radial-gradient(circle at 50% 45%,rgba(60,30,10,.82),rgba(6,4,2,.94));
-    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-    transition:opacity .3s ease;
-    z-index:10;padding:20px;
-  }
-  .overlay.hide{
-    opacity:0;pointer-events:none;visibility:hidden;
-    transition:opacity .3s ease, visibility 0s .3s;
-  }
-  #ovTitle{
-    font-size:clamp(34px,9vw,70px);
-    font-weight:900;letter-spacing:8px;color:#ffd166;
-    text-shadow:0 0 30px rgba(255,140,0,.7),0 6px 0 #8a4b00;
-    animation:float 3s ease-in-out infinite;
-  }
-  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-  #ovText{
-    margin:18px 0 26px;text-align:center;line-height:2;
-    color:#c9b8a0;font-size:15px;letter-spacing:1px;
-  }
-  #ovText b{font-size:26px;font-weight:900;}
-  .menu-stats{
-    display:flex;gap:22px;margin:6px 0 4px;
-    font-size:18px;font-weight:800;color:#ffd166;
-    text-shadow:0 0 12px rgba(255,200,80,.6);
-  }
-  .menu-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
-  button{
-    padding:15px 34px;font-size:16px;font-weight:800;letter-spacing:2px;
-    color:#2a1600;
-    background:linear-gradient(180deg,#ffe08a,#ff9f1c);
-    border:none;border-radius:999px;cursor:pointer;
-    box-shadow:0 6px 0 #b96b00,0 12px 34px rgba(255,150,0,.45);
-    transition:transform .08s,box-shadow .08s,filter .15s;
-  }
-  button:hover{filter:brightness(1.06);}
-  button:active{transform:translateY(4px);box-shadow:0 2px 0 #b96b00,0 6px 18px rgba(255,150,0,.35);}
-  button.secondary{
-    background:linear-gradient(180deg,#4a5670,#2a3348);
-    color:#ffe08a;box-shadow:0 6px 0 #151c2b,0 12px 30px rgba(0,0,0,.5);
-  }
-  button.secondary:active{box-shadow:0 2px 0 #151c2b;}
-  button.danger{
-    background:linear-gradient(180deg,#ff8a8a,#e53935);
-    color:#fff;box-shadow:0 6px 0 #8e1616,0 12px 30px rgba(229,57,53,.4);
-  }
-  button.danger:active{box-shadow:0 2px 0 #8e1616;}
-  button:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.5);}
-
-  #shopOverlay{
-    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(circle at 50% 40%,rgba(20,35,60,.9),rgba(4,6,12,.97));
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    z-index:20;padding:20px;transition:opacity .3s ease;
-  }
-  #shopOverlay.hide{
-    opacity:0;pointer-events:none;visibility:hidden;
-    transition:opacity .3s ease, visibility 0s .3s;
-  }
-  .shop-card{
-    width:100%;max-width:420px;max-height:92vh;overflow-y:auto;
-    background:linear-gradient(180deg,#1b2942,#0b1220);
-    border:1px solid rgba(255,200,100,.28);
-    border-radius:26px;padding:24px 22px;
-    box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);
-    display:flex;flex-direction:column;gap:14px;
-  }
-  .shop-title{
-    font-size:26px;font-weight:900;letter-spacing:4px;color:#ffd166;text-align:center;
-    text-shadow:0 0 20px rgba(255,160,0,.6);
-  }
-  .shop-balance{
-    text-align:center;font-size:20px;font-weight:800;color:#ffd166;
-    background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.2);
-    border-radius:14px;padding:10px;
-  }
-  .shop-item{
-    background:rgba(255,255,255,.05);
-    border:1px solid rgba(255,255,255,.08);
-    border-radius:16px;padding:16px;
-    display:flex;flex-direction:column;gap:12px;
-  }
-  .shop-item-name{font-size:16px;font-weight:800;color:#fff;letter-spacing:1px;}
-  .shop-item-desc{font-size:13px;color:#9fb0c8;margin-top:4px;line-height:1.6;}
-  .shop-item-desc em{color:#ffd166;font-style:normal;font-weight:800;}
-  .buy-btn{
-    width:100%;padding:13px;font-size:15px;letter-spacing:1px;
-    background:linear-gradient(180deg,#ffe08a,#ff9f1c);
-    color:#2a1600;border-radius:30px;box-shadow:0 4px 0 #b96b00;
-  }
-  .buy-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b96b00;}
-  .shop-footer{display:flex;gap:10px;}
-  .shop-footer button{flex:1;padding:13px;font-size:15px;}
-  .secure-note{
-    text-align:center;font-size:11px;color:#5c6b82;letter-spacing:.5px;
-  }
-
-  #saveOverlay{
-    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    background:radial-gradient(circle at 50% 40%,rgba(20,35,60,.9),rgba(4,6,12,.97));
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    z-index:20;padding:20px;transition:opacity .3s ease;
-  }
-  #saveOverlay.hide{
-    opacity:0;pointer-events:none;visibility:hidden;
-    transition:opacity .3s ease, visibility 0s .3s;
-  }
-  .save-card{
-    width:100%;max-width:480px;max-height:92vh;overflow-y:auto;
-    background:linear-gradient(180deg,#1b2942,#0b1220);
-    border:1px solid rgba(255,200,100,.28);
-    border-radius:26px;padding:24px 20px;
-    box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);
-    display:flex;flex-direction:column;gap:14px;
-  }
-  .save-title{
-    font-size:24px;font-weight:900;letter-spacing:4px;color:#ffd166;text-align:center;
-    text-shadow:0 0 20px rgba(255,160,0,.6);
-  }
-  .slot-list{display:flex;flex-direction:column;gap:12px;}
-  .slot-card{
-    background:rgba(255,255,255,.05);
-    border:1px solid rgba(255,255,255,.08);
-    border-radius:16px;padding:14px;
-    display:flex;flex-direction:column;gap:10px;
-  }
-  .slot-card.active{
-    border-color:rgba(255,209,102,.6);
-    box-shadow:0 0 0 1px rgba(255,209,102,.3) inset;
-  }
-  .slot-head{display:flex;justify-content:space-between;align-items:center;}
-  .slot-name{font-size:15px;font-weight:800;color:#fff;letter-spacing:1px;}
-  .slot-badge{
-    font-size:11px;font-weight:800;color:#2a1600;
-    background:linear-gradient(180deg,#ffe08a,#ff9f1c);
-    padding:2px 10px;border-radius:999px;
-  }
-  .slot-stats{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#c7d3e3;font-weight:700;}
-  .slot-stats span{background:rgba(255,255,255,.06);padding:2px 8px;border-radius:8px;}
-  .slot-time{font-size:11px;color:#6b7a90;}
-  .slot-empty{font-size:13px;color:#6b7a90;padding:6px 0;}
-  .slot-actions{display:flex;gap:6px;flex-wrap:wrap;}
-  .slot-actions button{
-    flex:1;min-width:56px;padding:9px 4px;font-size:12px;letter-spacing:.5px;
-    border-radius:20px;box-shadow:0 3px 0 #b96b00;
-  }
-  .slot-actions button.secondary{box-shadow:0 3px 0 #151c2b;}
-  .slot-actions button.danger{box-shadow:0 3px 0 #8e1616;}
-  .save-footer{display:flex;gap:10px;}
-  .save-footer button{flex:1;padding:12px;font-size:15px;}
-
-  #autoToggle{
-    position:fixed;right:16px;bottom:16px;z-index:15;
-    display:none;align-items:center;gap:6px;
-    padding:11px 18px;font-size:13px;font-weight:800;letter-spacing:1px;
-    color:#2a1600;border:none;border-radius:999px;cursor:pointer;
-    background:linear-gradient(180deg,#ffe08a,#ff9f1c);
-    box-shadow:0 4px 0 #b96b00,0 8px 24px rgba(0,0,0,.45);
-    opacity:.62;transition:opacity .2s,transform .08s;
-    touch-action:manipulation;
-  }
-  #autoToggle.show{display:inline-flex;}
-  #autoToggle.on{opacity:1;}
-  #autoToggle:active{transform:translateY(3px);box-shadow:0 1px 0 #b96b00;}
-
-  #gameTools{
-    position:fixed;right:16px;bottom:70px;z-index:15;
-    display:flex;flex-direction:column;gap:8px;align-items:flex-end;
-  }
-  #gameTools button{
-    min-width:126px;padding:10px 16px;
-    font-size:13px;font-weight:800;letter-spacing:1px;
-    border-radius:999px;
-    background:linear-gradient(180deg,#9fd0ff,#4a9eff);
-    color:#08182b;
-    box-shadow:0 4px 0 #1c5aa8,0 8px 22px rgba(0,0,0,.45);
-    opacity:.7;transition:opacity .2s,transform .08s;
-    touch-action:manipulation;
-  }
-  #gameTools button:hover{opacity:.95;}
-  #gameTools button:active{transform:translateY(3px);box-shadow:0 1px 0 #1c5aa8;}
-  #gameTools button.boost{
-    background:linear-gradient(180deg,#ffe08a,#ff9f1c);
-    color:#2a1600;box-shadow:0 4px 0 #b96b00,0 8px 22px rgba(0,0,0,.45);
-    opacity:1;
-  }
-  #gameTools button.boost:active{box-shadow:0 1px 0 #b96b00;}
-  #gameTools button.perf-on{
-    background:linear-gradient(180deg,#b6f5a6,#3fc23a);
-    color:#0b2b06;box-shadow:0 4px 0 #1f7a1b,0 8px 22px rgba(0,0,0,.45);
-    opacity:1;
-  }
-  #gameTools button.perf-on:active{box-shadow:0 1px 0 #1f7a1b;}
-  #gameTools button.perf-max{
-    background:linear-gradient(180deg,#e0b6ff,#8e3fd6);
-    color:#1a052e;box-shadow:0 4px 0 #4a1f7a,0 8px 22px rgba(0,0,0,.45);
-    opacity:1;
-  }
-  #gameTools button.perf-max:active{box-shadow:0 1px 0 #4a1f7a;}
-  #gameTools button.diff-normal{
-    background:linear-gradient(180deg,#ffd080,#e89a20);
-    color:#2a1600;box-shadow:0 4px 0 #a06800,0 8px 22px rgba(0,0,0,.45);
-    opacity:1;
-  }
-  #gameTools button.diff-normal:active{box-shadow:0 1px 0 #a06800;}
-  #gameTools button.diff-hard{
-    background:linear-gradient(180deg,#ff9090,#d02020);
-    color:#fff;box-shadow:0 4px 0 #800000,0 8px 22px rgba(0,0,0,.45);
-    opacity:1;
-  }
-  #gameTools button.diff-hard:active{box-shadow:0 1px 0 #800000;}
-
-  #confirmOverlay{
-    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    background:rgba(4,6,12,.82);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    z-index:50;padding:20px;transition:opacity .25s ease;
-  }
-  #confirmOverlay.hide{
-    opacity:0;pointer-events:none;visibility:hidden;
-    transition:opacity .25s ease, visibility 0s .25s;
-  }
-  .confirm-card{
-    width:100%;max-width:380px;
-    background:linear-gradient(180deg,#2a1c1c,#120c0c);
-    border:1px solid rgba(255,120,100,.35);
-    border-radius:24px;padding:26px 24px;
-    box-shadow:0 24px 70px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.06);
-    display:flex;flex-direction:column;gap:16px;
-    animation:popIn .25s ease;
-  }
-  @keyframes popIn{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
-  .confirm-title{
-    font-size:20px;font-weight:900;letter-spacing:2px;color:#ff9e8a;text-align:center;
-    text-shadow:0 0 18px rgba(255,90,60,.5);
-  }
-  .confirm-msg{
-    font-size:14px;line-height:1.8;color:#d8c8c0;text-align:center;
-  }
-  .confirm-msg b{color:#ffd166;}
-  .confirm-actions{display:flex;gap:10px;}
-  .confirm-actions button{flex:1;padding:13px;font-size:15px;letter-spacing:1px;}
-
-  #toast{
-    position:fixed;left:50%;top:14%;
-    transform:translateX(-50%) translateY(-10px);
-    background:rgba(20,30,45,.96);color:#ffd166;
-    padding:12px 26px;border-radius:999px;
-    font-weight:800;font-size:15px;letter-spacing:1px;
-    opacity:0;transition:opacity .25s,transform .25s;
-    pointer-events:none;z-index:999;
-    border:1px solid rgba(255,209,102,.3);
-    box-shadow:0 10px 30px rgba(0,0,0,.5);
-    max-width:80vw;text-align:center;
-  }
-  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:#0d0a06;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+}
+#game{
+  position:fixed;inset:0;width:100%;height:100%;display:block;
+  touch-action:none;cursor:crosshair;
+}
+#hud{
+  position:fixed;top:0;left:0;right:0;
+  padding:14px 18px;
+  display:flex;justify-content:space-between;align-items:center;
+  pointer-events:none;gap:8px;
+}
+#score{
+  font-size:30px;font-weight:900;color:#fff;letter-spacing:1px;
+  text-shadow:0 0 18px rgba(255,190,80,.9),0 2px 6px rgba(0,0,0,.8);
+  font-variant-numeric:tabular-nums;flex-shrink:0;
+}
+#coinHud{
+  font-size:20px;font-weight:900;color:#ffd166;
+  text-shadow:0 0 16px rgba(255,200,80,.85),0 2px 6px rgba(0,0,0,.8);
+  font-variant-numeric:tabular-nums;flex-shrink:0;
+}
+#lives{
+  font-size:18px;letter-spacing:2px;white-space:nowrap;
+  filter:drop-shadow(0 2px 8px rgba(255,80,80,.6));
+  text-align:right;flex-shrink:1;min-width:0;overflow:hidden;
+}
+.overlay{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 45%,rgba(60,30,10,.82),rgba(6,4,2,.94));
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  transition:opacity .3s ease;
+  z-index:10;padding:20px;
+}
+.overlay.hide{
+  opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity .3s ease, visibility 0s .3s;
+}
+#ovTitle{
+  font-size:clamp(34px,9vw,70px);
+  font-weight:900;letter-spacing:8px;color:#ffd166;
+  text-shadow:0 0 30px rgba(255,140,0,.7),0 6px 0 #8a4b00;
+  animation:float 3s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+#ovText{
+  margin:18px 0 26px;text-align:center;line-height:2;
+  color:#c9b8a0;font-size:15px;letter-spacing:1px;
+}
+#ovText b{font-size:26px;font-weight:900;}
+.menu-stats{
+  display:flex;gap:22px;margin:6px 0 4px;
+  font-size:18px;font-weight:800;color:#ffd166;
+  text-shadow:0 0 12px rgba(255,200,80,.6);
+}
+.menu-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+button{
+  padding:15px 34px;font-size:16px;font-weight:800;letter-spacing:2px;
+  color:#2a1600;
+  background:linear-gradient(180deg,#ffe08a,#ff9f1c);
+  border:none;border-radius:999px;cursor:pointer;
+  box-shadow:0 6px 0 #b96b00,0 12px 34px rgba(255,150,0,.45);
+  transition:transform .08s,box-shadow .08s,filter .15s;
+}
+button:hover{filter:brightness(1.06);}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 #b96b00,0 6px 18px rgba(255,150,0,.35);}
+button.secondary{
+  background:linear-gradient(180deg,#4a5670,#2a3348);
+  color:#ffe08a;box-shadow:0 6px 0 #151c2b,0 12px 30px rgba(0,0,0,.5);
+}
+button.secondary:active{box-shadow:0 2px 0 #151c2b;}
+button.danger{
+  background:linear-gradient(180deg,#ff8a8a,#e53935);
+  color:#fff;box-shadow:0 6px 0 #8e1616,0 12px 30px rgba(229,57,53,.4);
+}
+button.danger:active{box-shadow:0 2px 0 #8e1616;}
+button:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.5);}
+#shopOverlay{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 40%,rgba(20,35,60,.9),rgba(4,6,12,.97));
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  z-index:20;padding:20px;transition:opacity .3s ease;
+}
+#shopOverlay.hide{
+  opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity .3s ease, visibility 0s .3s;
+}
+.shop-card{
+  width:100%;max-width:420px;max-height:92vh;overflow-y:auto;
+  background:linear-gradient(180deg,#1b2942,#0b1220);
+  border:1px solid rgba(255,200,100,.28);
+  border-radius:26px;padding:24px 22px;
+  box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);
+  display:flex;flex-direction:column;gap:14px;
+}
+.shop-title{
+  font-size:26px;font-weight:900;letter-spacing:4px;color:#ffd166;text-align:center;
+  text-shadow:0 0 20px rgba(255,160,0,.6);
+}
+.shop-balance{
+  text-align:center;font-size:20px;font-weight:800;color:#ffd166;
+  background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.2);
+  border-radius:14px;padding:10px;
+}
+.shop-item{
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:16px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.shop-item-name{font-size:16px;font-weight:800;color:#fff;letter-spacing:1px;}
+.shop-item-desc{font-size:13px;color:#9fb0c8;margin-top:4px;line-height:1.6;}
+.shop-item-desc em{color:#ffd166;font-style:normal;font-weight:800;}
+.buy-btn{
+  width:100%;padding:13px;font-size:15px;letter-spacing:1px;
+  background:linear-gradient(180deg,#ffe08a,#ff9f1c);
+  color:#2a1600;border-radius:30px;box-shadow:0 4px 0 #b96b00;
+}
+.buy-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b96b00;}
+.shop-footer{display:flex;gap:10px;}
+.shop-footer button{flex:1;padding:13px;font-size:15px;}
+.secure-note{
+  text-align:center;font-size:11px;color:#5c6b82;letter-spacing:.5px;
+}
+#saveOverlay{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 40%,rgba(20,35,60,.9),rgba(4,6,12,.97));
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  z-index:20;padding:20px;transition:opacity .3s ease;
+}
+#saveOverlay.hide{
+  opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity .3s ease, visibility 0s .3s;
+}
+.save-card{
+  width:100%;max-width:480px;max-height:92vh;overflow-y:auto;
+  background:linear-gradient(180deg,#1b2942,#0b1220);
+  border:1px solid rgba(255,200,100,.28);
+  border-radius:26px;padding:24px 20px;
+  box-shadow:0 24px 70px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);
+  display:flex;flex-direction:column;gap:14px;
+}
+.save-title{
+  font-size:24px;font-weight:900;letter-spacing:4px;color:#ffd166;text-align:center;
+  text-shadow:0 0 20px rgba(255,160,0,.6);
+}
+.slot-list{display:flex;flex-direction:column;gap:12px;}
+.slot-card{
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:14px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.slot-card.active{
+  border-color:rgba(255,209,102,.6);
+  box-shadow:0 0 0 1px rgba(255,209,102,.3) inset;
+}
+.slot-head{display:flex;justify-content:space-between;align-items:center;}
+.slot-name{font-size:15px;font-weight:800;color:#fff;letter-spacing:1px;}
+.slot-badge{
+  font-size:11px;font-weight:800;color:#2a1600;
+  background:linear-gradient(180deg,#ffe08a,#ff9f1c);
+  padding:2px 10px;border-radius:999px;
+}
+.slot-stats{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#c7d3e3;font-weight:700;}
+.slot-stats span{background:rgba(255,255,255,.06);padding:2px 8px;border-radius:8px;}
+.slot-time{font-size:11px;color:#6b7a90;}
+.slot-empty{font-size:13px;color:#6b7a90;padding:6px 0;}
+.slot-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.slot-actions button{
+  flex:1;min-width:56px;padding:9px 4px;font-size:12px;letter-spacing:.5px;
+  border-radius:20px;box-shadow:0 3px 0 #b96b00;
+}
+.slot-actions button.secondary{box-shadow:0 3px 0 #151c2b;}
+.slot-actions button.danger{box-shadow:0 3px 0 #8e1616;}
+.save-footer{display:flex;gap:10px;}
+.save-footer button{flex:1;padding:12px;font-size:15px;}
+#autoToggle{
+  position:fixed;right:16px;bottom:16px;z-index:15;
+  display:none;align-items:center;gap:6px;
+  padding:11px 18px;font-size:13px;font-weight:800;letter-spacing:1px;
+  color:#2a1600;border:none;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,#ffe08a,#ff9f1c);
+  box-shadow:0 4px 0 #b96b00,0 8px 24px rgba(0,0,0,.45);
+  opacity:.62;transition:opacity .2s,transform .08s;
+  touch-action:manipulation;
+}
+#autoToggle.show{display:inline-flex;}
+#autoToggle.on{opacity:1;}
+#autoToggle:active{transform:translateY(3px);box-shadow:0 1px 0 #b96b00;}
+#gameTools{
+  position:fixed;right:16px;bottom:70px;z-index:15;
+  display:flex;flex-direction:column;gap:8px;align-items:flex-end;
+}
+#gameTools button{
+  min-width:126px;padding:10px 16px;
+  font-size:13px;font-weight:800;letter-spacing:1px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#9fd0ff,#4a9eff);
+  color:#08182b;
+  box-shadow:0 4px 0 #1c5aa8,0 8px 22px rgba(0,0,0,.45);
+  opacity:.7;transition:opacity .2s,transform .08s;
+  touch-action:manipulation;
+}
+#gameTools button:hover{opacity:.95;}
+#gameTools button:active{transform:translateY(3px);box-shadow:0 1px 0 #1c5aa8;}
+#gameTools button.boost{
+  background:linear-gradient(180deg,#ffe08a,#ff9f1c);
+  color:#2a1600;box-shadow:0 4px 0 #b96b00,0 8px 22px rgba(0,0,0,.45);
+  opacity:1;
+}
+#gameTools button.boost:active{box-shadow:0 1px 0 #b96b00;}
+#gameTools button.sound-on{
+  background:linear-gradient(180deg,#ffe08a,#ff9f1c);
+  color:#2a1600;box-shadow:0 4px 0 #b96b00,0 8px 22px rgba(0,0,0,.45);
+  opacity:1;
+}
+#gameTools button.sound-on:active{box-shadow:0 1px 0 #b96b00;}
+#gameTools button.sound-off{
+  background:linear-gradient(180deg,#c8c8c8,#8a8a8a);
+  color:#222;box-shadow:0 4px 0 #555,0 8px 22px rgba(0,0,0,.45);
+  opacity:1;
+}
+#gameTools button.sound-off:active{box-shadow:0 1px 0 #555;}
+#gameTools button.perf-on{
+  background:linear-gradient(180deg,#b6f5a6,#3fc23a);
+  color:#0b2b06;box-shadow:0 4px 0 #1f7a1b,0 8px 22px rgba(0,0,0,.45);
+  opacity:1;
+}
+#gameTools button.perf-on:active{box-shadow:0 1px 0 #1f7a1b;}
+#gameTools button.perf-max{
+  background:linear-gradient(180deg,#e0b6ff,#8e3fd6);
+  color:#1a052e;box-shadow:0 4px 0 #4a1f7a,0 8px 22px rgba(0,0,0,.45);
+  opacity:1;
+}
+#gameTools button.perf-max:active{box-shadow:0 1px 0 #4a1f7a;}
+#gameTools button.diff-normal{
+  background:linear-gradient(180deg,#ffd080,#e89a20);
+  color:#2a1600;box-shadow:0 4px 0 #a06800,0 8px 22px rgba(0,0,0,.45);
+  opacity:1;
+}
+#gameTools button.diff-normal:active{box-shadow:0 1px 0 #a06800;}
+#gameTools button.diff-hard{
+  background:linear-gradient(180deg,#ff9090,#d02020);
+  color:#fff;box-shadow:0 4px 0 #800000,0 8px 22px rgba(0,0,0,.45);
+  opacity:1;
+}
+#gameTools button.diff-hard:active{box-shadow:0 1px 0 #800000;}
+#confirmOverlay{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(4,6,12,.82);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  z-index:50;padding:20px;transition:opacity .25s ease;
+}
+#confirmOverlay.hide{
+  opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity .25s ease, visibility 0s .25s;
+}
+.confirm-card{
+  width:100%;max-width:380px;
+  background:linear-gradient(180deg,#2a1c1c,#120c0c);
+  border:1px solid rgba(255,120,100,.35);
+  border-radius:24px;padding:26px 24px;
+  box-shadow:0 24px 70px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.06);
+  display:flex;flex-direction:column;gap:16px;
+  animation:popIn .25s ease;
+}
+@keyframes popIn{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.confirm-title{
+  font-size:20px;font-weight:900;letter-spacing:2px;color:#ff9e8a;text-align:center;
+  text-shadow:0 0 18px rgba(255,90,60,.5);
+}
+.confirm-msg{
+  font-size:14px;line-height:1.8;color:#d8c8c0;text-align:center;
+}
+.confirm-msg b{color:#ffd166;}
+.confirm-actions{display:flex;gap:10px;}
+.confirm-actions button{flex:1;padding:13px;font-size:15px;letter-spacing:1px;}
+#toast{
+  position:fixed;left:50%;top:14%;
+  transform:translateX(-50%) translateY(-10px);
+  background:rgba(20,30,45,.96);color:#ffd166;
+  padding:12px 26px;border-radius:999px;
+  font-weight:800;font-size:15px;letter-spacing:1px;
+  opacity:0;transition:opacity .25s,transform .25s;
+  pointer-events:none;z-index:999;
+  border:1px solid rgba(255,209,102,.3);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);
+  max-width:80vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 </style>
 </head>
 <body>
-
 <canvas id="game"></canvas>
-
 <div id="hud">
   <div id="score">0</div>
   <div id="coinHud">💰 0</div>
   <div id="lives">❤️❤️❤️</div>
 </div>
-
 <div id="overlay" class="overlay">
   <h1 id="ovTitle">切水果</h1>
   <div class="menu-stats">
@@ -320,15 +322,14 @@
     <button id="shopBtn" class="secondary">🛒 商城</button>
     <button id="saveBtn" class="secondary">💾 存档</button>
     <button id="autoBtn" class="secondary">🤖 自动模式：关</button>
+    <button id="soundBtn" class="secondary">🔊 音效：开</button>
     <button id="resetBtn" class="danger">🔄 重置存档</button>
   </div>
 </div>
-
 <div id="shopOverlay" class="hide">
   <div class="shop-card">
     <div class="shop-title">🛒 商城</div>
     <div class="shop-balance">💰 <span id="shopCoins">0</span></div>
-
     <div class="shop-item">
       <div>
         <div class="shop-item-name">❤️ 生命上限 +1</div>
@@ -339,7 +340,6 @@
       </div>
       <button id="buyLifeBtn" class="buy-btn">100 金币</button>
     </div>
-
     <div class="shop-item">
       <div>
         <div class="shop-item-name">✋ 切割范围 +5px</div>
@@ -350,7 +350,6 @@
       </div>
       <button id="buyRangeBtn" class="buy-btn">150 金币</button>
     </div>
-
     <div class="shop-item">
       <div>
         <div class="shop-item-name">⚔️ 剑气滞留 +0.05s</div>
@@ -361,7 +360,6 @@
       </div>
       <button id="buyBladeBtn" class="buy-btn">200 金币</button>
     </div>
-
     <div class="shop-item">
       <div>
         <div class="shop-item-name">💥 炸弹免伤概率 +10%</div>
@@ -372,7 +370,6 @@
       </div>
       <button id="buyDefuseBtn" class="buy-btn">300 金币</button>
     </div>
-
     <div class="shop-item">
       <div>
         <div class="shop-item-name">🤖 自动指针速度 +15</div>
@@ -384,7 +381,6 @@
       </div>
       <button id="buyAutoSpeedBtn" class="buy-btn">250 金币</button>
     </div>
-
     <div class="shop-item">
       <div>
         <div class="shop-item-name">💰 金币加成 +3</div>
@@ -396,14 +392,12 @@
       </div>
       <button id="buyCoinBtn" class="buy-btn">300 金币</button>
     </div>
-
     <div class="shop-footer">
       <button id="closeShopBtn" class="secondary">返回</button>
     </div>
     <div class="secure-note">🔒 存档已使用 AES-256-GCM 加密保护</div>
   </div>
 </div>
-
 <div id="saveOverlay" class="hide">
   <div class="save-card">
     <div class="save-title">💾 存档</div>
@@ -414,7 +408,6 @@
     <div class="secure-note">🔒 AES-256-GCM · 导出 .aes 文件 · 密码 123456 · 可用加密工具解密</div>
   </div>
 </div>
-
 <div id="confirmOverlay" class="hide">
   <div class="confirm-card">
     <div class="confirm-title" id="confirmTitle">⚠️ 确认操作</div>
@@ -425,21 +418,226 @@
     </div>
   </div>
 </div>
-
 <button id="autoToggle">🤖 自动: 关</button>
-
 <div id="gameTools">
+  <button id="soundToggle" class="sound-on">🔊 音效: 开</button>
   <button id="perfToggle">🚀 性能: 关</button>
   <button id="difficultyToggle">🎮 难度: 简单</button>
   <button id="speedToggle">⚡ 速度: 1x</button>
   <button id="densityToggle">🍉 密度: 1x</button>
 </div>
-
 <input type="file" id="importFileInput" accept=".aes,.txt,.json" style="display:none">
-
 <script>
 (function () {
 'use strict';
+
+/* ================= 音效系统 v2（Web Audio 合成 · 柔和调音版） ================= */
+const sfx = (function () {
+  let ac = null;
+  let master = null;
+  let muted = false;
+  const MUTE_KEY = 'fruit_slice_muted';
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) {}
+
+  function ctx() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+      /* 主链：总音量 → 压缩器（防爆音、更圆润） → 输出 */
+      master = ac.createGain();
+      master.gain.value = 0.85;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 24;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.25;
+      master.connect(comp).connect(ac.destination);
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+
+  let noiseBuf = null;
+  function getNoise() {
+    const c = ctx(); if (!c) return null;
+    if (!noiseBuf) {
+      noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuf;
+  }
+
+  /* 平滑包络：线性起音 + 指数衰减，结尾用 setTargetAtTime 防爆音 */
+  function env(g, t0, attack, decay, peak) {
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(Math.max(peak * 0.25, 0.001), t0 + attack + decay * 0.6);
+    g.gain.setTargetAtTime(0.0001, t0 + attack + decay * 0.6, decay * 0.22);
+  }
+
+  /* 柔和拨音（类马林巴/铃）：基频 + 一个八度泛音，低通软化 */
+  function pluck(freq, t0, dur, vol, type) {
+    const c = ctx(); if (!c) return;
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = Math.min(freq * 4, 6000);
+    const g = c.createGain();
+    env(g, t0, 0.004, dur, vol);
+    lp.connect(g).connect(master);
+    [1, 2].forEach((harm, i) => {
+      const o = c.createOscillator();
+      o.type = type || 'sine';
+      o.frequency.value = freq * harm;
+      const hg = c.createGain();
+      hg.gain.value = i === 0 ? 1 : 0.28;
+      o.connect(hg).connect(lp);
+      o.start(t0);
+      o.stop(t0 + dur + 0.3);
+    });
+  }
+
+  /* 噪声层：滤波噪声 + 包络 */
+  function noiseHit(t0, filterType, fStart, fEnd, dur, vol, q) {
+    const c = ctx(); if (!c) return;
+    const src = c.createBufferSource();
+    src.buffer = getNoise();
+    src.loop = true;
+    const f = c.createBiquadFilter();
+    f.type = filterType;
+    f.Q.value = q || 1;
+    f.frequency.setValueAtTime(fStart, t0);
+    f.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
+    const g = c.createGain();
+    env(g, t0, 0.006, dur, vol);
+    src.connect(f).connect(g).connect(master);
+    src.start(t0);
+    src.stop(t0 + dur + 0.3);
+  }
+
+  function play(fn) {
+    if (muted) return;
+    const c = ctx(); if (!c) return;
+    try { fn(c, c.currentTime); } catch (e) {}
+  }
+
+  /* 🔪 切水果：利落的"唰~噗"（噪声扫频 + 果肉闷响） */
+  function slice(combo) {
+    play((c, t) => {
+      const pitch = Math.min(combo || 0, 8) * 160;
+      noiseHit(t, 'bandpass', 2600 + pitch + Math.random() * 200, 700, 0.09, 0.30, 1.4);
+      const o = c.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(260 + pitch * 0.4, t);
+      o.frequency.exponentialRampToValueAtTime(90, t + 0.07);
+      const g = c.createGain();
+      env(g, t, 0.004, 0.08, 0.22);
+      o.connect(g).connect(master);
+      o.start(t); o.stop(t + 0.15);
+    });
+  }
+
+  /* 💣 爆炸：低频重锤 + 火焰轰鸣，厚实不刺耳 */
+  function bomb() {
+    play((c, t) => {
+      const sub = c.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(95, t);
+      sub.frequency.exponentialRampToValueAtTime(28, t + 0.5);
+      const sg = c.createGain();
+      env(sg, t, 0.012, 0.55, 0.85);
+      sub.connect(sg).connect(master);
+      sub.start(t); sub.stop(t + 0.8);
+      noiseHit(t + 0.01, 'lowpass', 2600, 90, 0.6, 0.34, 0.5);
+      noiseHit(t, 'highpass', 2200, 3800, 0.045, 0.14, 0.8);
+    });
+  }
+
+  /* ⚡ 剑气砍爆：电光"滋~ong"，带下滑音 */
+  function defuse() {
+    play((c, t) => {
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1500, t);
+      o.frequency.exponentialRampToValueAtTime(220, t + 0.22);
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2200, t);
+      lp.frequency.exponentialRampToValueAtTime(500, t + 0.22);
+      const g = c.createGain();
+      env(g, t, 0.006, 0.24, 0.13);
+      o.connect(lp).connect(g).connect(master);
+      o.start(t); o.stop(t + 0.4);
+      pluck(880, t + 0.1, 0.15, 0.06, 'sine');
+    });
+  }
+
+  /* ❤️ 扣命：柔和下滑叹气音 */
+  function hurt() {
+    play((c, t) => {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(392, t);
+      o.frequency.exponentialRampToValueAtTime(196, t + 0.3);
+      const g = c.createGain();
+      env(g, t, 0.01, 0.32, 0.16);
+      o.connect(g).connect(master);
+      o.start(t); o.stop(t + 0.5);
+      pluck(233, t + 0.05, 0.25, 0.06, 'triangle');
+    });
+  }
+
+  /* 🎮 游戏结束：小调下行，马林巴质感 */
+  function gameover() {
+    play((c, t) => {
+      [440, 349.2, 293.7, 220].forEach((f, i) => {
+        pluck(f, t + i * 0.18, 0.5, 0.11, 'triangle');
+      });
+    });
+  }
+
+  /* 🛒 购买成功：清脆双音 */
+  function buy() {
+    play((c, t) => {
+      pluck(659.3, t, 0.15, 0.10, 'triangle');
+      pluck(987.8, t + 0.09, 0.3, 0.10, 'triangle');
+    });
+  }
+
+  /* 🔘 按钮点击：极轻的木质"嗒" */
+  function click() {
+    play((c, t) => {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(720, t);
+      o.frequency.exponentialRampToValueAtTime(320, t + 0.03);
+      const g = c.createGain();
+      env(g, t, 0.002, 0.035, 0.05);
+      o.connect(g).connect(master);
+      o.start(t); o.stop(t + 0.08);
+    });
+  }
+
+  /* 🚀 开局：上行三连拨音 */
+  function start() {
+    play((c, t) => {
+      [523.3, 659.3, 784].forEach((f, i) => {
+        pluck(f, t + i * 0.09, 0.3, 0.12, 'triangle');
+      });
+    });
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+    return muted;
+  }
+  function isMuted() { return muted; }
+
+  return { slice, bomb, defuse, hurt, gameover, buy, click, start, toggleMute, isMuted };
+})();
 
 /* ================= 基础 ================= */
 const canvas = document.getElementById('game');
@@ -454,9 +652,11 @@ const startBtn = document.getElementById('startBtn');
 const shopBtn = document.getElementById('shopBtn');
 const saveBtn = document.getElementById('saveBtn');
 const autoBtn = document.getElementById('autoBtn');
+const soundBtn = document.getElementById('soundBtn');
 const resetBtn = document.getElementById('resetBtn');
 const autoToggle = document.getElementById('autoToggle');
 const gameTools = document.getElementById('gameTools');
+const soundToggle = document.getElementById('soundToggle');
 const perfToggle = document.getElementById('perfToggle');
 const difficultyToggle = document.getElementById('difficultyToggle');
 const speedToggle = document.getElementById('speedToggle');
@@ -499,39 +699,33 @@ const G = 1500;
 /* ----- 升级常量 ----- */
 const BASE_LIFE = 3;
 const MAX_UPGRADE_LEVEL = 12;
-
 const BASE_CUT_RANGE = 12;
 const CUT_RANGE_PER_LEVEL = 5;
 const MAX_RANGE_LEVEL = 8;
-
 const BASE_BLADE_LIFE = 0.1;
 const BLADE_LIFE_PER_LEVEL = 0.05;
 const MAX_BLADE_LEVEL = 8;
-
 const BASE_BOMB_DEFUSE = 0.1;
 const BOMB_DEFUSE_PER_LEVEL = 0.1;
 const MAX_BOMB_DEFUSE_LEVEL = 9;
-
 const BASE_AUTO_SPEED = 15;
 const AUTO_SPEED_PER_LEVEL = 15;
 const MAX_AUTO_SPEED_LEVEL = 19;
 const AUTO_SPEED_MAX = BASE_AUTO_SPEED + AUTO_SPEED_PER_LEVEL * MAX_AUTO_SPEED_LEVEL; // 300
 const AUTO_SPEED_PX_FACTOR = 20;
-
 const BASE_COIN_PER_FRUIT = 1;
 const COIN_PER_FRUIT_PER_LEVEL = 3;
 const MAX_COIN_LEVEL = 33;
 const COIN_PER_FRUIT_MAX = BASE_COIN_PER_FRUIT + COIN_PER_FRUIT_PER_LEVEL * MAX_COIN_LEVEL; // 100
 
-const SPEED_OPTIONS   = [1, 2, 3, 5, 10, 15, 20];
+const SPEED_OPTIONS = [1, 2, 3, 5, 10, 15, 20];
 const DENSITY_OPTIONS = [1, 2, 3, 5, 10, 15, 20];
 let speedIdx = 0;
 let densityIdx = 0;
-function curSpeed()   { return SPEED_OPTIONS[speedIdx]; }
+function curSpeed() { return SPEED_OPTIONS[speedIdx]; }
 function curDensity() { return DENSITY_OPTIONS[densityIdx]; }
 
 let perfMode = 0;
-
 const DIFF_EASY = 0;
 const DIFF_NORMAL = 1;
 const DIFF_HARD = 2;
@@ -542,40 +736,32 @@ const DIFF_DESC = [
   '困难：四面八方 + 360° 独立重力，红区更多更大'
 ];
 let difficulty = DIFF_EASY;
-
 /* 难度金币倍数：简单 1x / 普通 3x / 困难 10x */
 const DIFF_COIN_MUL = [1, 3, 10];
 function diffCoinMul() { return DIFF_COIN_MUL[difficulty]; }
 
 /* 红区参数 */
 const RED_GROW_DURATION = 30;
-const RED_GROW_JITTER   = 3;
-const RED_MAX_SCALE     = 1.7;
-const RED_CAP_NORMAL    = 6;
-const RED_CAP_HARD      = 9;
-const RED_CHILD_FACTOR  = 0.55;
-const RED_CHILD_OFFSET  = 0.55;
-
-function redCap() {
-  return difficulty === DIFF_HARD ? RED_CAP_HARD : RED_CAP_NORMAL;
-}
+const RED_GROW_JITTER = 3;
+const RED_MAX_SCALE = 1.7;
+const RED_CAP_NORMAL = 6;
+const RED_CAP_HARD = 9;
+const RED_CHILD_FACTOR = 0.55;
+const RED_CHILD_OFFSET = 0.55;
+function redCap() { return difficulty === DIFF_HARD ? RED_CAP_HARD : RED_CAP_NORMAL; }
 
 function refreshToolUI() {
   speedToggle.textContent = '⚡ 速度: ' + curSpeed() + 'x';
   densityToggle.textContent = '🍉 密度: ' + curDensity() + 'x';
   speedToggle.classList.toggle('boost', curSpeed() > 1);
   densityToggle.classList.toggle('boost', curDensity() > 1);
-
-  perfToggle.textContent = perfMode === 0 ? '🚀 性能: 关'
-                        : perfMode === 1 ? '🚀 性能: 开'
-                        : '🚀 性能: 极致';
-  perfToggle.classList.toggle('perf-on',  perfMode === 1);
+  perfToggle.textContent = perfMode === 0 ? '🚀 性能: 关' : perfMode === 1 ? '🚀 性能: 开' : '🚀 性能: 极致';
+  perfToggle.classList.toggle('perf-on', perfMode === 1);
   perfToggle.classList.toggle('perf-max', perfMode === 2);
-
   difficultyToggle.textContent = '🎮 难度: ' + DIFF_NAMES[difficulty];
   difficultyToggle.classList.remove('diff-normal', 'diff-hard');
   if (difficulty === DIFF_NORMAL) difficultyToggle.classList.add('diff-normal');
-  if (difficulty === DIFF_HARD)   difficultyToggle.classList.add('diff-hard');
+  if (difficulty === DIFF_HARD) difficultyToggle.classList.add('diff-hard');
 }
 
 perfToggle.addEventListener('click', () => {
@@ -583,19 +769,16 @@ perfToggle.addEventListener('click', () => {
   if (perfMode >= 1) { particles.length = 0; halves.length = 0; }
   if (perfMode >= 2) { floaters.length = 0; }
   refreshToolUI();
-  toast(perfMode === 0 ? '性能模式：关'
-      : perfMode === 1 ? '性能模式：开（无粒子 / 无半个水果）'
-      : '性能模式：极致（无粒子 / 无半果 / 无飘字）');
+  toast(perfMode === 0 ? '性能模式：关' : perfMode === 1 ? '性能模式：开（无粒子 / 无半个水果）' : '性能模式：极致（无粒子 / 无半果 / 无飘字）');
 });
 difficultyToggle.addEventListener('click', () => {
   difficulty = (difficulty + 1) % 3;
   refreshToolUI();
   refreshCoinHud();
-  toast('难度：' + DIFF_NAMES[difficulty] + ' — ' + DIFF_DESC[difficulty] +
-        '（金币 ×' + diffCoinMul() + '）');
+  toast('难度：' + DIFF_NAMES[difficulty] + ' — ' + DIFF_DESC[difficulty] + '（金币 ×' + diffCoinMul() + '）');
   if (state === 'playing') {
     spawnRedZones();
-    redZoneTutorialShown = false;   // 换难度后重新教学
+    redZoneTutorialShown = false;
   }
 });
 speedToggle.addEventListener('click', () => {
@@ -610,20 +793,17 @@ densityToggle.addEventListener('click', () => {
 });
 
 let W = 0, H = 0, bgGrad = null;
-
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = canvas.clientWidth  || window.innerWidth;
+  W = canvas.clientWidth || window.innerWidth;
   H = canvas.clientHeight || window.innerHeight;
-  canvas.width  = Math.round(W * dpr);
+  canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
   bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.32, 0, W * 0.5, H * 0.55, Math.max(W, H) * 0.9);
-  bgGrad.addColorStop(0,   '#2e1d10');
+  bgGrad.addColorStop(0, '#2e1d10');
   bgGrad.addColorStop(0.5, '#170e07');
-  bgGrad.addColorStop(1,   '#060402');
-
+  bgGrad.addColorStop(1, '#060402');
   if (state === 'playing') spawnRedZones();
 }
 window.addEventListener('resize', resize);
@@ -631,7 +811,7 @@ window.addEventListener('resize', resize);
 /* ================= 水果配置 ================= */
 const FRUIT_TYPES = [
   { id:'watermelon', r:48, skin:'#2e7d32', light:'#8ce06a', dark:'#1b4d1f', inner:'#ff4d6d', inner2:'#ff8095', seed:'#2b1a12' },
-  { id:'orange',     r:38, skin:'#e8791a', light:'#ffc05c', dark:'#b95400', inner:'#ff9f1c', inner2:'#ffd08a', seed:null     },
+  { id:'orange',     r:38, skin:'#e8791a', light:'#ffc05c', dark:'#b95400', inner:'#ff9f1c', inner2:'#ffd08a', seed:null },
   { id:'apple',      r:38, skin:'#c62828', light:'#ff6b6b', dark:'#8e1616', inner:'#fff3d6', inner2:'#fffaf0', seed:'#6b4a1f' },
   { id:'lemon',      r:34, skin:'#d9c400', light:'#fff68f', dark:'#a89500', inner:'#fff9a0', inner2:'#fffde0', seed:'#e8dc70' },
   { id:'kiwi',       r:34, skin:'#8b6b3d', light:'#c49a5f', dark:'#5e4726', inner:'#a8e063', inner2:'#d8f5a8', seed:'#20301a' },
@@ -657,13 +837,11 @@ const blades = new Map();
 let bladeSeq = 0;
 const sessionBlade = { mouse: null, touch: null };
 let activeTouchId = null;
-
 const MOUSE_BREAK_DIST_FACTOR = 0.45;
 const MOUSE_JUMP_DIST_FACTOR = 0.6;
 
-function isTouchLike(e) {
-  return e.pointerType === 'touch' || e.pointerType === 'pen';
-}
+function isTouchLike(e) { return e.pointerType === 'touch' || e.pointerType === 'pen'; }
+
 function getBlade(id) {
   let b = blades.get(id);
   if (!b) { b = { x: 0, y: 0, active: false, trail: [] }; blades.set(id, b); }
@@ -672,7 +850,9 @@ function getBlade(id) {
 function pushBladePoint(id, x, y) {
   if (!id) return;
   const b = getBlade(id);
-  b.x = x; b.y = y; b.active = true;
+  b.x = x;
+  b.y = y;
+  b.active = true;
   b.trail.push({ x, y, t: performance.now() });
   if (b.trail.length > MAX_TRAIL_PTS) b.trail.shift();
 }
@@ -710,7 +890,6 @@ function ensureMouseSession(x, y) {
   if (!id || !blades.has(id)) { beginSession('mouse'); return; }
   const b = blades.get(id);
   if (b.trail.length === 0) return;
-
   const now = performance.now();
   const cutoff = now - bladeLife() * 1000;
   let last = null;
@@ -718,11 +897,8 @@ function ensureMouseSession(x, y) {
     if (b.trail[i].t >= cutoff) { last = b.trail[i]; break; }
   }
   if (!last) return;
-
   const thresh = Math.max(W, H) * MOUSE_BREAK_DIST_FACTOR;
-  if (Math.hypot(x - last.x, y - last.y) > thresh) {
-    beginSession('mouse');
-  }
+  if (Math.hypot(x - last.x, y - last.y) > thresh) { beginSession('mouse'); }
 }
 
 const autoPointer = { x: null, y: null, target: null };
@@ -735,7 +911,6 @@ function rebuildZonePts(z) {
   z.actualPts = z.shapePts.map(p => ({ x: p.x * s, y: p.y * s }));
   z.avgR = z.maxMult * s;
 }
-
 function makeRedZone(baseR, px, py, fresh) {
   const N = 5 + Math.floor(Math.random() * 5);
   const shapePts = [];
@@ -748,40 +923,30 @@ function makeRedZone(baseR, px, py, fresh) {
     if (mult > maxMult) maxMult = mult;
     shapePts.push({ x: Math.cos(a) * mult, y: Math.sin(a) * mult });
   }
-
   const speed = difficulty === DIFF_HARD ? (40 + Math.random() * 40) : 0;
   const dir = Math.random() * Math.PI * 2;
-
   const z = {
-    cx: px, cy: py,
-    shapePts,
-    maxMult,
-    baseR,
-    scale: 1,
+    cx: px, cy: py, shapePts, maxMult,
+    baseR, scale: 1,
     age: fresh ? 0 : (Math.random() * 3),
     splitAt: RED_GROW_DURATION + (Math.random() - 0.5) * RED_GROW_JITTER * 2,
     vx: Math.cos(dir) * speed,
     vy: Math.sin(dir) * speed,
     seed: Math.random() * 1000,
     glitchSeed: Math.random() * 1000,
-    actualPts: [],
-    avgR: baseR * maxMult
+    actualPts: [], avgR: baseR * maxMult
   };
   rebuildZonePts(z);
   return z;
 }
-
 function spawnRedZones() {
   redZones = [];
   if (difficulty === DIFF_EASY) return;
-
   const count = difficulty === DIFF_NORMAL
     ? 1 + (Math.random() < 0.5 ? 1 : 0)
     : 2 + (Math.random() < 0.5 ? 1 : 0);
-
   const rMin = difficulty === DIFF_NORMAL ? 50 : 60;
   const rMax = difficulty === DIFF_NORMAL ? 95 : 120;
-
   for (let i = 0; i < count; i++) {
     const baseR = rMin + Math.random() * (rMax - rMin);
     const pad = baseR * 1.2;
@@ -790,22 +955,18 @@ function spawnRedZones() {
     redZones.push(makeRedZone(baseR, px, py, true));
   }
 }
-
 function pointInPolygon(x, y, pts) {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const xi = pts[i].x, yi = pts[i].y;
     const xj = pts[j].x, yj = pts[j].y;
-    const intersect = ((yi > y) !== (yj > y)) &&
-                      (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi);
+    const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi);
     if (intersect) inside = !inside;
   }
   return inside;
 }
-
 function circleHitsRedZone(x, y, r, zone) {
-  const lx = x - zone.cx;
-  const ly = y - zone.cy;
+  const lx = x - zone.cx, ly = y - zone.cy;
   if (pointInPolygon(lx, ly, zone.actualPts)) return true;
   const N = zone.actualPts.length;
   for (let i = 0; i < N; i++) {
@@ -815,7 +976,6 @@ function circleHitsRedZone(x, y, r, zone) {
   }
   return false;
 }
-
 function isFruitInAnyRedZone(f) {
   if (!redZones.length) return false;
   for (let i = 0; i < redZones.length; i++) {
@@ -823,7 +983,6 @@ function isFruitInAnyRedZone(f) {
   }
   return false;
 }
-
 function splitRedZone(z) {
   const childR = z.avgR * RED_CHILD_FACTOR;
   const offset = z.avgR * RED_CHILD_OFFSET;
@@ -831,7 +990,6 @@ function splitRedZone(z) {
   const angles = [baseAngle, baseAngle + Math.PI];
   const results = [];
   const pad = childR * 1.2;
-
   for (const ang of angles) {
     let nx = z.cx + Math.cos(ang) * offset;
     let ny = z.cy + Math.sin(ang) * offset;
@@ -845,45 +1003,34 @@ function splitRedZone(z) {
   }
   return results;
 }
-
 function drawRedZone(zone, t) {
   const { cx, cy, actualPts, seed, glitchSeed, age, splitAt } = zone;
   const N = actualPts.length;
-
   const growP = Math.min(1, age / splitAt);
   const inten = 1 + growP * 1.5;
-
   const shearOn = Math.sin(t * 9 * inten + glitchSeed) > 0.85;
   const shear = shearOn ? Math.sin(t * 53 + glitchSeed) * (6 + growP * 8) : 0;
-
   ctx.save();
-
   const jittered = [];
   for (let i = 0; i < N; i++) {
     const p = actualPts[i];
     const amp = (3 + growP * 4);
-    const jx = Math.sin(t * 13 + i * 2.1 + seed) * amp
-             + Math.sin(t * 31 + i * 5.7 + seed) * amp * 0.5;
-    const jy = Math.cos(t * 11 + i * 3.3 + seed) * amp
-             + Math.cos(t * 29 + i * 4.1 + seed) * amp * 0.5;
+    const jx = Math.sin(t * 13 + i * 2.1 + seed) * amp + Math.sin(t * 31 + i * 5.7 + seed) * amp * 0.5;
+    const jy = Math.cos(t * 11 + i * 3.3 + seed) * amp + Math.cos(t * 29 + i * 4.1 + seed) * amp * 0.5;
     jittered.push({ x: cx + p.x + jx + shear, y: cy + p.y + jy });
   }
-
   ctx.beginPath();
   ctx.moveTo(jittered[0].x, jittered[0].y);
   for (let i = 1; i < N; i++) ctx.lineTo(jittered[i].x, jittered[i].y);
   ctx.closePath();
-
   ctx.fillStyle = 'rgba(255, 40, 40, ' + (0.14 + growP * 0.1) + ')';
   ctx.fill();
-
   ctx.strokeStyle = 'rgba(255, 90, 90, 0.85)';
   ctx.lineWidth = 2;
   ctx.shadowColor = 'rgba(255, 50, 50, 0.9)';
   ctx.shadowBlur = 16;
   ctx.stroke();
   ctx.shadowBlur = 0;
-
   const glitchFrame = Math.floor(t * 20);
   for (let i = 0; i < N; i++) {
     const a = jittered[i];
@@ -892,18 +1039,14 @@ function drawRedZone(zone, t) {
     const count = Math.max(3, Math.floor(segLen / 10));
     const dx = (b.x - a.x) / segLen;
     const dy = (b.y - a.y) / segLen;
-
     for (let k = 0; k < count; k++) {
       const h1 = rnd(seed + i * 17.1 + k * 31.3 + glitchFrame * 0.73);
       if (h1 < 0.55) continue;
-
       const tt = (k + 0.5) / count;
       const baseX = a.x + (b.x - a.x) * tt;
       const baseY = a.y + (b.y - a.y) * tt;
-
       const h2 = rnd(seed + i * 3.7 + k * 13.9 + glitchFrame * 1.91);
       const h3 = rnd(seed + i * 7.3 + k * 5.1 + glitchFrame * 2.37);
-
       const len = 3 + h2 * 8;
       const offN = (h3 - 0.5) * 6;
       const nx = -dy, ny = dx;
@@ -911,18 +1054,14 @@ function drawRedZone(zone, t) {
       const sy = baseY + ny * offN;
       const ex = sx + dx * len;
       const ey = sy + dy * len;
-
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.lineTo(ex, ey);
-      ctx.strokeStyle = (k % 3 === 0)
-        ? 'rgba(255,255,255,0.75)'
-        : 'rgba(255,80,80,0.85)';
+      ctx.strokeStyle = (k % 3 === 0) ? 'rgba(255,255,255,0.75)' : 'rgba(255,80,80,0.85)';
       ctx.lineWidth = 1.4;
       ctx.stroke();
     }
   }
-
   if (shearOn) {
     ctx.save();
     ctx.beginPath();
@@ -930,11 +1069,9 @@ function drawRedZone(zone, t) {
     for (let i = 1; i < N; i++) ctx.lineTo(jittered[i].x, jittered[i].y);
     ctx.closePath();
     ctx.clip();
-
     const stripCount = 3;
     for (let s = 0; s < stripCount; s++) {
-      const sy = cy - zone.avgR + (s + 0.5) * (zone.avgR * 2 / stripCount)
-               + Math.sin(t * 41 + s * 7) * 4;
+      const sy = cy - zone.avgR + (s + 0.5) * (zone.avgR * 2 / stripCount) + Math.sin(t * 41 + s * 7) * 4;
       const sh = 3 + Math.sin(t * 57 + s * 3) * 2;
       const sx = shear + Math.sin(t * 79 + s * 11) * 10;
       ctx.fillStyle = 'rgba(255, 180, 180, 0.35)';
@@ -944,7 +1081,6 @@ function drawRedZone(zone, t) {
     }
     ctx.restore();
   }
-
   ctx.restore();
 }
 
@@ -958,12 +1094,7 @@ const SAVE_ITER = 100000;
 
 const save = {
   coins: 0,
-  lifeLevel: 0,
-  rangeLevel: 0,
-  bladeLevel: 0,
-  bombDefuseLevel: 0,
-  autoSpeedLevel: 0,
-  coinLevel: 0,
+  lifeLevel: 0, rangeLevel: 0, bladeLevel: 0, bombDefuseLevel: 0, autoSpeedLevel: 0, coinLevel: 0,
   bestScore: 0,
   autoMode: false
 };
@@ -971,15 +1102,13 @@ let slotSummaries = [null, null, null];
 let currentSlot = 0;
 let saveReady = false;
 let pendingImportSlot = 0;
-
 let confirmResolver = null;
 
 function subtleAvailable() {
-  return !!(window.crypto && window.crypto.subtle &&
-            typeof window.crypto.subtle.importKey === 'function' &&
-            typeof window.crypto.getRandomValues === 'function');
+  return !!(window.crypto && window.crypto.subtle
+    && typeof window.crypto.subtle.importKey === 'function'
+    && typeof window.crypto.getRandomValues === 'function');
 }
-
 function bufToB64(buf) {
   let bin = '';
   const CHUNK = 8192;
@@ -994,50 +1123,41 @@ function b64ToBuf(b64) {
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
-
 async function deriveSaveKey(salt, iterations) {
   if (iterations === undefined) iterations = SAVE_ITER;
   const km = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(SAVE_PASSWORD),
-    { name: 'PBKDF2' },
-    false,
-    ['deriveKey']
+    'raw', new TextEncoder().encode(SAVE_PASSWORD),
+    { name: 'PBKDF2' }, false, ['deriveKey']
   );
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     km,
     { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
+    false, ['encrypt', 'decrypt']
   );
 }
-
 async function encryptSave(obj) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv   = crypto.getRandomValues(new Uint8Array(12));
-  const key  = await deriveSaveKey(salt);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveSaveKey(salt);
   const data = new TextEncoder().encode(JSON.stringify(obj));
-  const enc  = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
-
+  const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data);
   const combined = new Uint8Array(16 + 12 + enc.byteLength);
   combined.set(salt, 0);
   combined.set(iv, 16);
   combined.set(new Uint8Array(enc), 28);
   return bufToB64(combined);
 }
-
 async function decryptSave(b64) {
   const bytes = b64ToBuf(b64);
   if (bytes.length < 28) throw new Error('存档数据损坏');
   const salt = bytes.slice(0, 16);
-  const iv   = bytes.slice(16, 28);
-  const ct   = bytes.slice(28);
-  const key  = await deriveSaveKey(salt);
-  const dec  = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  const iv = bytes.slice(16, 28);
+  const ct = bytes.slice(28);
+  const key = await deriveSaveKey(salt);
+  const dec = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
   return JSON.parse(new TextDecoder().decode(dec));
 }
-
 async function decodeSavePayload(raw) {
   const text = String(raw).trim();
   if (text.startsWith('PLAIN:')) {
@@ -1049,29 +1169,25 @@ async function decodeSavePayload(raw) {
   }
   return await decryptSave(text);
 }
-
 async function encodeSavePayload(obj) {
   if (subtleAvailable()) {
     return await encryptSave(obj);
   }
   return 'PLAIN:' + bufToB64(new TextEncoder().encode(JSON.stringify(obj)));
 }
-
 async function encryptToAesBytes(plainBuffer, iterations) {
   if (iterations === undefined) iterations = SAVE_ITER;
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv   = crypto.getRandomValues(new Uint8Array(12));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
   const version = new Uint8Array([0x01]);
   const iterBytes = new Uint8Array(4);
   new DataView(iterBytes.buffer).setUint32(0, iterations, false);
-
   const aadBuffer = new Uint8Array(1 + 4 + 16 + 12);
   let off = 0;
   aadBuffer.set(version, off); off += 1;
   aadBuffer.set(iterBytes, off); off += 4;
   aadBuffer.set(salt, off); off += 16;
-  aadBuffer.set(iv, off);
-
+  aadBuffer.set(iv, off); off += 12;
   const key = await deriveSaveKey(salt, iterations);
   const enc = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv, tagLength: 128, additionalData: aadBuffer },
@@ -1083,17 +1199,16 @@ async function encryptToAesBytes(plainBuffer, iterations) {
   combined.set(encArr, 33);
   return combined;
 }
-
 async function decryptAesBytes(bytes) {
   if (bytes.length < 49) throw new Error('数据长度不足，可能已损坏');
   if (bytes[0] !== 0x01) throw new Error('不支持的密文格式');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const iterations = view.getUint32(1, false);
   const salt = bytes.slice(5, 21);
-  const iv   = bytes.slice(21, 33);
-  const aad  = bytes.slice(0, 33);
-  const ct   = bytes.slice(33);
-  const key  = await deriveSaveKey(salt, iterations);
+  const iv = bytes.slice(21, 33);
+  const aad = bytes.slice(0, 33);
+  const ct = bytes.slice(33);
+  const key = await deriveSaveKey(salt, iterations);
   try {
     const dec = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv, tagLength: 128, additionalData: aad },
@@ -1104,39 +1219,35 @@ async function decryptAesBytes(bytes) {
     throw new Error('解密失败：密码错误或文件已被篡改');
   }
 }
-
 async function decryptAesToJson(bytes) {
   const plain = await decryptAesBytes(bytes);
   return JSON.parse(new TextDecoder().decode(plain));
 }
-
 function normalizeSave(obj) {
   return {
-    coins:          Math.max(0, Math.floor(Number(obj.coins)          || 0)),
-    lifeLevel:      Math.min(MAX_UPGRADE_LEVEL,     Math.max(0, Math.floor(Number(obj.lifeLevel)     || 0))),
-    rangeLevel:     Math.min(MAX_RANGE_LEVEL,       Math.max(0, Math.floor(Number(obj.rangeLevel)    || 0))),
-    bladeLevel:     Math.min(MAX_BLADE_LEVEL,       Math.max(0, Math.floor(Number(obj.bladeLevel)    || 0))),
+    coins: Math.max(0, Math.floor(Number(obj.coins) || 0)),
+    lifeLevel: Math.min(MAX_UPGRADE_LEVEL, Math.max(0, Math.floor(Number(obj.lifeLevel) || 0))),
+    rangeLevel: Math.min(MAX_RANGE_LEVEL, Math.max(0, Math.floor(Number(obj.rangeLevel) || 0))),
+    bladeLevel: Math.min(MAX_BLADE_LEVEL, Math.max(0, Math.floor(Number(obj.bladeLevel) || 0))),
     bombDefuseLevel:Math.min(MAX_BOMB_DEFUSE_LEVEL, Math.max(0, Math.floor(Number(obj.bombDefuseLevel)|| 0))),
-    autoSpeedLevel: Math.min(MAX_AUTO_SPEED_LEVEL,  Math.max(0, Math.floor(Number(obj.autoSpeedLevel) || 0))),
-    coinLevel:      Math.min(MAX_COIN_LEVEL,        Math.max(0, Math.floor(Number(obj.coinLevel)      || 0))),
-    bestScore:      Math.max(0, Math.floor(Number(obj.bestScore)      || 0)),
-    autoMode:       !!obj.autoMode,
-    ts:             Number(obj.ts) || Date.now()
+    autoSpeedLevel: Math.min(MAX_AUTO_SPEED_LEVEL, Math.max(0, Math.floor(Number(obj.autoSpeedLevel) || 0))),
+    coinLevel: Math.min(MAX_COIN_LEVEL, Math.max(0, Math.floor(Number(obj.coinLevel) || 0))),
+    bestScore: Math.max(0, Math.floor(Number(obj.bestScore) || 0)),
+    autoMode: !!obj.autoMode,
+    ts: Number(obj.ts) || Date.now()
   };
 }
-
 function applySave(obj) {
-  save.coins           = obj.coins;
-  save.lifeLevel       = obj.lifeLevel;
-  save.rangeLevel      = obj.rangeLevel;
-  save.bladeLevel      = obj.bladeLevel;
+  save.coins = obj.coins;
+  save.lifeLevel = obj.lifeLevel;
+  save.rangeLevel = obj.rangeLevel;
+  save.bladeLevel = obj.bladeLevel;
   save.bombDefuseLevel = obj.bombDefuseLevel;
-  save.autoSpeedLevel  = obj.autoSpeedLevel;
-  save.coinLevel       = obj.coinLevel;
-  save.bestScore       = obj.bestScore;
-  save.autoMode        = obj.autoMode;
+  save.autoSpeedLevel = obj.autoSpeedLevel;
+  save.coinLevel = obj.coinLevel;
+  save.bestScore = obj.bestScore;
+  save.autoMode = obj.autoMode;
 }
-
 async function writeSlotToLocal(slot, data) {
   const obj = normalizeSave({ ...data, ts: Date.now() });
   try {
@@ -1150,7 +1261,6 @@ async function writeSlotToLocal(slot, data) {
     return obj;
   }
 }
-
 let persistChain = Promise.resolve();
 function persistCurrent() {
   persistChain = persistChain.then(async () => {
@@ -1160,7 +1270,6 @@ function persistCurrent() {
   }).catch(() => {});
   return persistChain;
 }
-
 async function migrateLegacy() {
   try {
     const legacyRaw = localStorage.getItem(LEGACY_KEY);
@@ -1173,10 +1282,8 @@ async function migrateLegacy() {
     localStorage.removeItem(LEGACY_KEY);
   } catch (e) { /* 忽略迁移错误 */ }
 }
-
 async function initSave() {
   await migrateLegacy();
-
   for (let i = 0; i < SLOT_COUNT; i++) {
     slotSummaries[i] = null;
     try {
@@ -1189,21 +1296,18 @@ async function initSave() {
       console.warn('[存档] 槽位 ' + (i + 1) + ' 读取失败：', e);
     }
   }
-
   let s = 0;
   try {
     const v = parseInt(localStorage.getItem(CURRENT_SLOT_KEY) || '0', 10);
     if (!isNaN(v) && v >= 0 && v < SLOT_COUNT) s = v;
   } catch (e) { /* 忽略 */ }
   currentSlot = s;
-
   if (slotSummaries[currentSlot]) {
     applySave(slotSummaries[currentSlot]);
   } else {
     applySave(normalizeSave(save));
     await writeSlotToLocal(currentSlot, save);
   }
-
   saveReady = true;
 }
 
@@ -1220,7 +1324,6 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   const cx = x1 + t * dx, cy = y1 + t * dy;
   return Math.hypot(px - cx, py - cy);
 }
-
 let toastTimer = null;
 function toast(msg) {
   let el = document.getElementById('toast');
@@ -1234,7 +1337,6 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
 }
-
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1245,7 +1347,6 @@ function downloadBlob(blob, filename) {
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-
 function formatTime(ts) {
   if (!ts) return '';
   const d = new Date(ts);
@@ -1259,9 +1360,7 @@ function showConfirm(title, msg, okText) {
   confirmMsg.innerHTML = msg;
   confirmOkBtn.textContent = okText || '确认';
   confirmOverlay.classList.remove('hide');
-  return new Promise((resolve) => {
-    confirmResolver = resolve;
-  });
+  return new Promise((resolve) => { confirmResolver = resolve; });
 }
 function closeConfirm(result) {
   confirmOverlay.classList.add('hide');
@@ -1275,31 +1374,27 @@ confirmOverlay.addEventListener('click', (e) => {
   if (e.target === confirmOverlay) closeConfirm(false);
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !confirmOverlay.classList.contains('hide')) {
-    closeConfirm(false);
-  }
+  if (e.key === 'Escape' && !confirmOverlay.classList.contains('hide')) closeConfirm(false);
 });
 
 /* ================= 数值 ================= */
-function lifePrice(level)       { return Math.floor(100 * Math.pow(1.5, level)); }
-function rangePrice(level)      { return Math.floor(150 * Math.pow(1.5, level)); }
-function bladePrice(level)      { return Math.floor(200 * Math.pow(1.5, level)); }
-function defusePrice(level)     { return Math.floor(300 * Math.pow(1.5, level)); }
-function autoSpeedPrice(level)  { return Math.floor(250 * Math.pow(1.5, level)); }
-function coinPrice(level)       { return Math.floor(300 * Math.pow(1.4, level)); }
-
-function maxLives()             { return BASE_LIFE + save.lifeLevel; }
-function cutRadius()            { return BASE_CUT_RANGE + save.rangeLevel * CUT_RANGE_PER_LEVEL; }
-function bladeLife()            { return BASE_BLADE_LIFE + save.bladeLevel * BLADE_LIFE_PER_LEVEL; }
-function bombDefuseChance()     { return Math.min(1, BASE_BOMB_DEFUSE + save.bombDefuseLevel * BOMB_DEFUSE_PER_LEVEL); }
-function autoSpeed()            { return Math.min(AUTO_SPEED_MAX, BASE_AUTO_SPEED + save.autoSpeedLevel * AUTO_SPEED_PER_LEVEL); }
-function coinPerFruit()         { return BASE_COIN_PER_FRUIT + save.coinLevel * COIN_PER_FRUIT_PER_LEVEL; }
+function lifePrice(level) { return Math.floor(100 * Math.pow(1.5, level)); }
+function rangePrice(level) { return Math.floor(150 * Math.pow(1.5, level)); }
+function bladePrice(level) { return Math.floor(200 * Math.pow(1.5, level)); }
+function defusePrice(level) { return Math.floor(300 * Math.pow(1.5, level)); }
+function autoSpeedPrice(level) { return Math.floor(250 * Math.pow(1.5, level)); }
+function coinPrice(level) { return Math.floor(300 * Math.pow(1.4, level)); }
+function maxLives() { return BASE_LIFE + save.lifeLevel; }
+function cutRadius() { return BASE_CUT_RANGE + save.rangeLevel * CUT_RANGE_PER_LEVEL; }
+function bladeLife() { return BASE_BLADE_LIFE + save.bladeLevel * BLADE_LIFE_PER_LEVEL; }
+function bombDefuseChance() { return Math.min(1, BASE_BOMB_DEFUSE + save.bombDefuseLevel * BOMB_DEFUSE_PER_LEVEL); }
+function autoSpeed() { return Math.min(AUTO_SPEED_MAX, BASE_AUTO_SPEED + save.autoSpeedLevel * AUTO_SPEED_PER_LEVEL); }
+function coinPerFruit() { return BASE_COIN_PER_FRUIT + save.coinLevel * COIN_PER_FRUIT_PER_LEVEL; }
 
 /* ================= UI 刷新 ================= */
 function refreshCoinHud() {
   const mul = diffCoinMul();
-  coinHudEl.textContent = '💰 ' + (save.coins + runCoins) +
-    (mul > 1 ? ' (×' + mul + ')' : '');
+  coinHudEl.textContent = '💰 ' + (save.coins + runCoins) + (mul > 1 ? ' (×' + mul + ')' : '');
 }
 function refreshMenuStats() {
   menuCoinsEl.textContent = save.coins;
@@ -1311,43 +1406,35 @@ function refreshAutoUI() {
   autoToggle.textContent = on ? '🤖 自动: 开' : '🤖 自动: 关';
   autoToggle.classList.toggle('on', on);
 }
+function refreshSoundBtn() {
+  const on = !sfx.isMuted();
+  soundToggle.textContent = on ? '🔊 音效: 开' : '🔇 音效: 关';
+  soundToggle.classList.toggle('sound-on', on);
+  soundToggle.classList.toggle('sound-off', !on);
+  soundBtn.textContent = on ? '🔊 音效：开' : '🔇 音效：关';
+}
 function setBuyButton(btn, level, maxLevel, price) {
-  if (level >= maxLevel) {
-    btn.textContent = '已满级';
-    btn.disabled = true;
-    return;
-  }
-  if (save.coins < price) {
-    btn.textContent = price + ' 金币 · 金币不足';
-    btn.disabled = true;
-  } else {
-    btn.textContent = price + ' 金币';
-    btn.disabled = false;
-  }
+  if (level >= maxLevel) { btn.textContent = '已满级'; btn.disabled = true; return; }
+  if (save.coins < price) { btn.textContent = price + ' 金币 · 金币不足'; btn.disabled = true; }
+  else { btn.textContent = price + ' 金币'; btn.disabled = false; }
 }
 function refreshShopUI() {
   shopCoinsEl.textContent = save.coins;
-
   shopLivesEl.textContent = BASE_LIFE + save.lifeLevel;
   shopLivesNextEl.textContent = BASE_LIFE + save.lifeLevel + 1;
   setBuyButton(buyLifeBtn, save.lifeLevel, MAX_UPGRADE_LEVEL, lifePrice(save.lifeLevel));
-
   shopRangeEl.textContent = BASE_CUT_RANGE + save.rangeLevel * CUT_RANGE_PER_LEVEL;
   shopRangeNextEl.textContent = BASE_CUT_RANGE + (save.rangeLevel + 1) * CUT_RANGE_PER_LEVEL;
   setBuyButton(buyRangeBtn, save.rangeLevel, MAX_RANGE_LEVEL, rangePrice(save.rangeLevel));
-
   shopBladeEl.textContent = (BASE_BLADE_LIFE + save.bladeLevel * BLADE_LIFE_PER_LEVEL).toFixed(2);
   shopBladeNextEl.textContent = (BASE_BLADE_LIFE + (save.bladeLevel + 1) * BLADE_LIFE_PER_LEVEL).toFixed(2);
   setBuyButton(buyBladeBtn, save.bladeLevel, MAX_BLADE_LEVEL, bladePrice(save.bladeLevel));
-
   shopDefuseEl.textContent = Math.round((BASE_BOMB_DEFUSE + save.bombDefuseLevel * BOMB_DEFUSE_PER_LEVEL) * 100);
   shopDefuseNextEl.textContent = Math.round(Math.min(1, BASE_BOMB_DEFUSE + (save.bombDefuseLevel + 1) * BOMB_DEFUSE_PER_LEVEL) * 100);
   setBuyButton(buyDefuseBtn, save.bombDefuseLevel, MAX_BOMB_DEFUSE_LEVEL, defusePrice(save.bombDefuseLevel));
-
   shopAutoSpeedEl.textContent = autoSpeed();
   shopAutoSpeedNextEl.textContent = Math.min(AUTO_SPEED_MAX, BASE_AUTO_SPEED + (save.autoSpeedLevel + 1) * AUTO_SPEED_PER_LEVEL);
   setBuyButton(buyAutoSpeedBtn, save.autoSpeedLevel, MAX_AUTO_SPEED_LEVEL, autoSpeedPrice(save.autoSpeedLevel));
-
   shopCoinEl.textContent = BASE_COIN_PER_FRUIT + save.coinLevel * COIN_PER_FRUIT_PER_LEVEL;
   shopCoinNextEl.textContent = BASE_COIN_PER_FRUIT + (save.coinLevel + 1) * COIN_PER_FRUIT_PER_LEVEL;
   setBuyButton(buyCoinBtn, save.coinLevel, MAX_COIN_LEVEL, coinPrice(save.coinLevel));
@@ -1358,6 +1445,7 @@ function refreshAll() {
   refreshMenuStats();
   refreshAutoUI();
   refreshShopUI();
+  refreshSoundBtn();
   if (!saveOverlay.classList.contains('hide')) renderSlots();
 }
 
@@ -1367,45 +1455,51 @@ async function buyUpgrade(kind) {
     if (save.lifeLevel >= MAX_UPGRADE_LEVEL) return;
     const p = lifePrice(save.lifeLevel);
     if (save.coins < p) return;
-    save.coins -= p; save.lifeLevel++;
+    save.coins -= p;
+    save.lifeLevel++;
     toast('生命上限提升至 ' + maxLives());
   } else if (kind === 'range') {
     if (save.rangeLevel >= MAX_RANGE_LEVEL) return;
     const p = rangePrice(save.rangeLevel);
     if (save.coins < p) return;
-    save.coins -= p; save.rangeLevel++;
+    save.coins -= p;
+    save.rangeLevel++;
     toast('切割范围提升至 ' + cutRadius() + 'px');
   } else if (kind === 'blade') {
     if (save.bladeLevel >= MAX_BLADE_LEVEL) return;
     const p = bladePrice(save.bladeLevel);
     if (save.coins < p) return;
-    save.coins -= p; save.bladeLevel++;
+    save.coins -= p;
+    save.bladeLevel++;
     toast('剑气滞留提升至 ' + bladeLife().toFixed(2) + 's');
   } else if (kind === 'defuse') {
     if (save.bombDefuseLevel >= MAX_BOMB_DEFUSE_LEVEL) return;
     const p = defusePrice(save.bombDefuseLevel);
     if (save.coins < p) return;
-    save.coins -= p; save.bombDefuseLevel++;
+    save.coins -= p;
+    save.bombDefuseLevel++;
     toast('炸弹免伤概率提升至 ' + Math.round(bombDefuseChance() * 100) + '%');
   } else if (kind === 'autospeed') {
     if (save.autoSpeedLevel >= MAX_AUTO_SPEED_LEVEL) return;
     const p = autoSpeedPrice(save.autoSpeedLevel);
     if (save.coins < p) return;
-    save.coins -= p; save.autoSpeedLevel++;
+    save.coins -= p;
+    save.autoSpeedLevel++;
     toast('自动指针速度提升至 ' + autoSpeed() + '（' + (autoSpeed() * AUTO_SPEED_PX_FACTOR) + ' px/s）');
   } else if (kind === 'coin') {
     if (save.coinLevel >= MAX_COIN_LEVEL) return;
     const p = coinPrice(save.coinLevel);
     if (save.coins < p) return;
-    save.coins -= p; save.coinLevel++;
+    save.coins -= p;
+    save.coinLevel++;
     toast('每个水果可获得 ' + coinPerFruit() + ' 💰（当前难度 ×' + diffCoinMul() + '）');
   }
+  sfx.buy();
   refreshShopUI();
   refreshCoinHud();
   refreshMenuStats();
   await persistCurrent();
 }
-
 function openShop() {
   if (!saveReady) return;
   overlay.classList.add('hide');
@@ -1425,7 +1519,6 @@ function renderSlots() {
     const s = slotSummaries[i];
     const card = document.createElement('div');
     card.className = 'slot-card' + (i === currentSlot ? ' active' : '');
-
     let body;
     if (s) {
       body = `
@@ -1444,7 +1537,6 @@ function renderSlots() {
     } else {
       body = `<div class="slot-empty">空槽位</div>`;
     }
-
     card.innerHTML = `
       <div class="slot-head">
         <span class="slot-name">槽位 ${i + 1}</span>
@@ -1452,17 +1544,16 @@ function renderSlots() {
       </div>
       ${body}
       <div class="slot-actions">
-        <button data-act="save"   data-slot="${i}">保存</button>
-        <button data-act="load"   data-slot="${i}" ${s ? '' : 'disabled'}>读取</button>
+        <button data-act="save" data-slot="${i}">保存</button>
+        <button data-act="load" data-slot="${i}" ${s ? '' : 'disabled'}>读取</button>
         <button data-act="export" data-slot="${i}" ${s ? '' : 'disabled'} class="secondary">导出</button>
         <button data-act="import" data-slot="${i}" class="secondary">导入</button>
-        <button data-act="reset"  data-slot="${i}" class="danger">重置</button>
+        <button data-act="reset" data-slot="${i}" class="danger">重置</button>
       </div>
     `;
     slotListEl.appendChild(card);
   }
 }
-
 async function saveSlot(slot) {
   await writeSlotToLocal(slot, { ...save });
   currentSlot = slot;
@@ -1471,7 +1562,6 @@ async function saveSlot(slot) {
   refreshAll();
   toast('已保存到槽位 ' + (slot + 1));
 }
-
 async function loadSlot(slot) {
   const obj = slotSummaries[slot];
   if (!obj) return;
@@ -1483,35 +1573,26 @@ async function loadSlot(slot) {
   renderSlots();
   toast('已读取槽位 ' + (slot + 1));
 }
-
 async function exportSlot(slot) {
   const s = (slot === currentSlot) ? { ...save, ts: Date.now() } : slotSummaries[slot];
-  if (!s) {
-    toast('该槽位没有存档');
-    return;
-  }
-  if (!subtleAvailable()) {
-    toast('当前环境不支持加密导出');
-    return;
-  }
+  if (!s) { toast('该槽位没有存档'); return; }
+  if (!subtleAvailable()) { toast('当前环境不支持加密导出'); return; }
   try {
     const payload = {
-      __game: 'fruit_slice',
-      __version: 1,
-      coins:          s.coins || 0,
-      lifeLevel:      s.lifeLevel || 0,
-      rangeLevel:     s.rangeLevel || 0,
-      bladeLevel:     s.bladeLevel || 0,
+      __game: 'fruit_slice', __version: 1,
+      coins: s.coins || 0,
+      lifeLevel: s.lifeLevel || 0,
+      rangeLevel: s.rangeLevel || 0,
+      bladeLevel: s.bladeLevel || 0,
       bombDefuseLevel:s.bombDefuseLevel || 0,
       autoSpeedLevel: s.autoSpeedLevel || 0,
-      coinLevel:      s.coinLevel || 0,
-      bestScore:      s.bestScore || 0,
-      autoMode:       !!s.autoMode,
-      ts:             s.ts || Date.now()
+      coinLevel: s.coinLevel || 0,
+      bestScore: s.bestScore || 0,
+      autoMode: !!s.autoMode,
+      ts: s.ts || Date.now()
     };
     const plain = new TextEncoder().encode(JSON.stringify(payload));
     const enc = await encryptToAesBytes(plain, SAVE_ITER);
-
     const d = new Date();
     const pad = n => String(n).padStart(2, '0');
     const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -1523,13 +1604,11 @@ async function exportSlot(slot) {
     toast('导出失败：' + (e.message || '未知错误'));
   }
 }
-
 function importSlot(slot) {
   pendingImportSlot = slot;
   importFileInput.value = '';
   importFileInput.click();
 }
-
 importFileInput.addEventListener('change', async (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
@@ -1537,7 +1616,6 @@ importFileInput.addEventListener('change', async (e) => {
   try {
     const buffer = await file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
-
     let obj;
     if (bytes.length >= 49 && bytes[0] === 0x01) {
       obj = await decryptAesToJson(bytes);
@@ -1545,7 +1623,6 @@ importFileInput.addEventListener('change', async (e) => {
       const text = new TextDecoder().decode(bytes);
       obj = await decodeSavePayload(text);
     }
-
     if (!obj || typeof obj !== 'object') throw new Error('无效存档内容');
     const data = normalizeSave(obj);
     await writeSlotToLocal(slot, data);
@@ -1570,36 +1647,25 @@ function forceBackToMenu() {
   redZones = [];
   redZoneTutorialShown = false;
   clearAllBlades();
-  autoPointer.x = null;
-  autoPointer.y = null;
-  autoPointer.target = null;
-  score = 0;
-  lives = BASE_LIFE;
-  runCoins = 0;
-  combo = 0;
-  comboTimer = 0;
-  shake = 0;
-  flash = 0;
+  autoPointer.x = null; autoPointer.y = null; autoPointer.target = null;
+  score = 0; lives = BASE_LIFE; runCoins = 0;
+  combo = 0; comboTimer = 0;
+  shake = 0; flash = 0;
   autoToggle.classList.remove('show');
 }
-
 async function resetSlot(slot) {
   const fresh = normalizeSave({});
   await writeSlotToLocal(slot, fresh);
-
   const wasCurrent = (slot === currentSlot);
   if (wasCurrent) {
     applySave(fresh);
     forceBackToMenu();
   }
-
   refreshAll();
   renderSlots();
   resetMenuOverlay();
-
   toast('槽位 ' + (slot + 1) + ' 已重置，开始新局！');
 }
-
 async function requestResetSlot(slot) {
   const isCurrent = (slot === currentSlot);
   const note = isCurrent
@@ -1615,7 +1681,6 @@ async function requestResetSlot(slot) {
   if (!ok) return;
   await resetSlot(slot);
 }
-
 async function requestResetCurrent() {
   const ok = await showConfirm(
     '🔄 重置当前存档',
@@ -1627,7 +1692,6 @@ async function requestResetCurrent() {
   if (!ok) return;
   await resetSlot(currentSlot);
 }
-
 slotListEl.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
@@ -1640,7 +1704,6 @@ slotListEl.addEventListener('click', (e) => {
   else if (act === 'import') importSlot(slot);
   else if (act === 'reset') requestResetSlot(slot);
 });
-
 function openSave() {
   if (!saveReady) return;
   overlay.classList.add('hide');
@@ -1657,17 +1720,13 @@ function closeSave() {
 function setAutoMode(v) {
   save.autoMode = !!v;
   const ab = blades.get(AUTO_BLADE_ID);
-
   if (save.autoMode) {
     if (ab) { ab.trail.length = 0; ab.active = false; }
-    autoPointer.x = null;
-    autoPointer.y = null;
-    autoPointer.target = null;
+    autoPointer.x = null; autoPointer.y = null; autoPointer.target = null;
   } else {
     if (ab) ab.active = false;
     autoPointer.target = null;
   }
-
   refreshAutoUI();
   persistCurrent();
 }
@@ -1676,7 +1735,6 @@ function setAutoMode(v) {
 function scaleFactor() {
   return Math.min(1.2, Math.max(0.62, Math.min(W, H) / 760));
 }
-
 function spawnEasy(cfg, r, isBomb) {
   const x = W * 0.12 + Math.random() * W * 0.76;
   const y = H + r + 10;
@@ -1685,21 +1743,11 @@ function spawnEasy(cfg, r, isBomb) {
   const t = -2 * vy / G;
   const targetX = W * 0.15 + Math.random() * W * 0.7;
   const vx = (targetX - x) / t;
-
-  fruits.push({
-    x, y, vx, vy, r,
-    rot: Math.random() * Math.PI * 2,
-    vrot: (Math.random() - 0.5) * 3,
-    cfg, isBomb,
-    gx: 0, gy: G,
-    entered: false
-  });
+  fruits.push({ x, y, vx, vy, r, rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 3, cfg, isBomb, gx: 0, gy: G, entered: false });
 }
-
 function spawnNormal(cfg, r, isBomb) {
   const edge = Math.floor(Math.random() * 4);
   let x, y, vx, vy;
-
   if (edge === 0) {
     x = W * 0.12 + Math.random() * W * 0.76;
     y = H + r + 10;
@@ -1730,98 +1778,53 @@ function spawnNormal(cfg, r, isBomb) {
     const targetX = W * 0.1 + Math.random() * W * 0.5;
     vx = (targetX - x) / t;
   }
-
-  fruits.push({
-    x, y, vx, vy, r,
-    rot: Math.random() * Math.PI * 2,
-    vrot: (Math.random() - 0.5) * 3,
-    cfg, isBomb,
-    gx: 0, gy: G,
-    entered: false
-  });
+  fruits.push({ x, y, vx, vy, r, rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 3, cfg, isBomb, gx: 0, gy: G, entered: false });
 }
-
 function spawnHard(cfg, r, isBomb) {
   const edge = Math.floor(Math.random() * 4);
   let x, y, inwardBase;
-
-  if (edge === 0) {
-    x = W * 0.15 + Math.random() * W * 0.7;
-    y = H + r + 10;
-    inwardBase = -Math.PI / 2;
-  } else if (edge === 1) {
-    x = W * 0.15 + Math.random() * W * 0.7;
-    y = -r - 10;
-    inwardBase = Math.PI / 2;
-  } else if (edge === 2) {
-    x = -r - 10;
-    y = H * 0.25 + Math.random() * H * 0.5;
-    inwardBase = 0;
-  } else {
-    x = W + r + 10;
-    y = H * 0.25 + Math.random() * H * 0.5;
-    inwardBase = Math.PI;
-  }
-
+  if (edge === 0) { x = W * 0.15 + Math.random() * W * 0.7; y = H + r + 10; inwardBase = -Math.PI / 2; }
+  else if (edge === 1) { x = W * 0.15 + Math.random() * W * 0.7; y = -r - 10; inwardBase = Math.PI / 2; }
+  else if (edge === 2) { x = -r - 10; y = H * 0.25 + Math.random() * H * 0.5; inwardBase = 0; }
+  else { x = W + r + 10; y = H * 0.25 + Math.random() * H * 0.5; inwardBase = Math.PI; }
   const inwardAngle = inwardBase + (Math.random() - 0.5) * 0.5;
   const speed = 700 + Math.random() * 300;
   const vx = Math.cos(inwardAngle) * speed;
   const vy = Math.sin(inwardAngle) * speed;
-
   const gravAngle = Math.random() * Math.PI * 2;
   const gx = Math.cos(gravAngle) * G;
   const gy = Math.sin(gravAngle) * G;
-
-  fruits.push({
-    x, y, vx, vy, r,
-    rot: Math.random() * Math.PI * 2,
-    vrot: (Math.random() - 0.5) * 3,
-    cfg, isBomb,
-    gx, gy,
-    entered: false
-  });
+  fruits.push({ x, y, vx, vy, r, rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 3, cfg, isBomb, gx, gy, entered: false });
 }
-
 function spawnOne(isBomb) {
   const sf = scaleFactor();
   const cfg = isBomb ? null : FRUIT_TYPES[(Math.random() * FRUIT_TYPES.length) | 0];
   const r = (isBomb ? 30 : cfg.r) * sf;
-
   if (difficulty === DIFF_EASY) spawnEasy(cfg, r, isBomb);
   else if (difficulty === DIFF_NORMAL) spawnNormal(cfg, r, isBomb);
   else spawnHard(cfg, r, isBomb);
 }
-
 function spawnWave() {
   const diff = Math.min(elapsed / 50, 1);
   const densMul = Math.sqrt(curDensity());
-
   let count = 1 + Math.floor(Math.random() * (1 + diff * 2.2));
   if (count > 4) count = 4;
   count = Math.max(1, Math.min(9, Math.round(count * densMul)));
-
   const gap = 110 / Math.max(1, densMul);
-
   for (let i = 0; i < count; i++) {
     setTimeout(() => { if (state === 'playing') spawnOne(false); }, i * gap);
   }
-
   const bombCount = fruits.filter(f => f.isBomb).length;
   if (bombCount < 2 && Math.random() < 0.07 + diff * 0.24) {
     setTimeout(() => { if (state === 'playing') spawnOne(true); }, 150 + Math.random() * 380);
   }
-
-  // 注意：普通难度不再每波 35% 概率重随红区。
-  // 红区仅在开局生成一次，之后持续生长 + 分裂，直到数量上限。
 }
 
 /* ================= 切割判定 ================= */
 function processCutting() {
   if (state !== 'playing') return;
-
   const cr = cutRadius();
   const segR = cr * 0.75;
-
   const cuts = [];
   for (const b of blades.values()) {
     if (b.active) cuts.push({ circle: true, x: b.x, y: b.y, r: cr });
@@ -1832,13 +1835,10 @@ function processCutting() {
     }
   }
   if (!cuts.length) return;
-
   for (let i = fruits.length - 1; i >= 0; i--) {
     if (state !== 'playing') break;
     const f = fruits[i];
-
     if (isFruitInAnyRedZone(f)) continue;
-
     let hitBlade = null;
     for (let j = 0; j < cuts.length; j++) {
       const b = cuts[j];
@@ -1849,12 +1849,10 @@ function processCutting() {
       }
     }
     if (!hitBlade) continue;
-
     let angle = Math.random() * Math.PI;
     if (!hitBlade.circle) {
       angle = Math.atan2(hitBlade.y2 - hitBlade.y1, hitBlade.x2 - hitBlade.x1);
     }
-
     fruits.splice(i, 1);
     if (f.isBomb) hitBomb(f);
     else sliceFruit(f, angle);
@@ -1864,12 +1862,10 @@ function processCutting() {
 /* ================= 自动虚拟指针 ================= */
 function updateAutoPointer(dt) {
   if (state !== 'playing' || !save.autoMode) return;
-
   if (autoPointer.x === null || autoPointer.y === null) {
     autoPointer.x = W * 0.5;
     autoPointer.y = H * 0.8;
   }
-
   let target = autoPointer.target;
   if (!target || !fruits.includes(target) || target.isBomb) {
     let best = null;
@@ -1891,7 +1887,6 @@ function updateAutoPointer(dt) {
     target = best;
     autoPointer.target = target;
   }
-
   if (target && fruits.includes(target)) {
     const dx = target.x - autoPointer.x;
     const dy = target.y - autoPointer.y;
@@ -1899,10 +1894,8 @@ function updateAutoPointer(dt) {
     if (dist > 0.5) {
       const speed = autoSpeed() * AUTO_SPEED_PX_FACTOR;
       const step = speed * dt;
-      if (step >= dist) {
-        autoPointer.x = target.x;
-        autoPointer.y = target.y;
-      } else {
+      if (step >= dist) { autoPointer.x = target.x; autoPointer.y = target.y; }
+      else {
         autoPointer.x += (dx / dist) * step;
         autoPointer.y += (dy / dist) * step;
       }
@@ -1911,10 +1904,8 @@ function updateAutoPointer(dt) {
     autoPointer.x += (Math.random() - 0.5) * 120 * dt;
     autoPointer.y += (Math.random() - 0.5) * 120 * dt;
   }
-
   autoPointer.x = Math.max(0, Math.min(W, autoPointer.x));
   autoPointer.y = Math.max(0, Math.min(H, autoPointer.y));
-
   pushBladePoint(AUTO_BLADE_ID, autoPointer.x, autoPointer.y);
 }
 
@@ -1928,17 +1919,16 @@ function spawnBombBurst(f) {
     const c = Math.random();
     particles.push({
       x: f.x, y: f.y,
-      vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
       r: 2 + Math.random() * 7,
       color: c < 0.4 ? '#ff8a00' : c < 0.75 ? '#ffe066' : '#ff3b00',
       life, maxLife: life
     });
   }
 }
-
 function hitBomb(f) {
   if (Math.random() < bombDefuseChance()) {
+    sfx.defuse();
     spawnBombBurst(f);
     if (perfMode < 2) {
       floaters.push({ x: f.x, y: f.y - 30, text: '剑气砍爆! 💥', life: 1, maxLife: 1, color: '#8ef6ff' });
@@ -1946,7 +1936,7 @@ function hitBomb(f) {
     shake = 10;
     return;
   }
-
+  sfx.bomb();
   spawnBombBurst(f);
   shake = 26;
   flash = 1;
@@ -1955,14 +1945,11 @@ function hitBomb(f) {
   }
   loseLife();
 }
-
 function sliceFruit(f, angle) {
   const nx = Math.cos(angle + Math.PI / 2);
   const ny = Math.sin(angle + Math.PI / 2);
-
   const hgx = f.gx || 0;
   const hgy = f.gy !== undefined ? f.gy : G;
-
   if (perfMode < 1) {
     for (const side of [1, -1]) {
       halves.push({
@@ -1979,7 +1966,6 @@ function sliceFruit(f, angle) {
         gx: hgx, gy: hgy
       });
     }
-
     for (let i = 0; i < 18; i++) {
       const dir = Math.random() < 0.5 ? 1 : -1;
       const sp = 80 + Math.random() * 260;
@@ -1996,15 +1982,13 @@ function sliceFruit(f, angle) {
       });
     }
   }
-
   combo++;
   comboTimer = 0.9;
+  sfx.slice(combo);
   const gain = combo >= 5 ? 3 : combo >= 3 ? 2 : 1;
   score += gain;
-
   const gainedCoins = coinPerFruit() * diffCoinMul();
   runCoins += gainedCoins;
-
   if (perfMode < 2) {
     floaters.push({ x: f.x, y: f.y - f.r * 0.4, text: '+' + gain, life: 0.8, maxLife: 0.8, color: '#fff3c4' });
     floaters.push({ x: f.x + f.r * 0.55, y: f.y - f.r * 0.9, text: '+' + gainedCoins + '💰', life: 0.9, maxLife: 0.9, color: '#ffd166' });
@@ -2012,7 +1996,6 @@ function sliceFruit(f, angle) {
       floaters.push({ x: f.x, y: f.y - f.r * 1.15, text: combo + ' 连击!', life: 0.95, maxLife: 0.95, color: '#ffd166' });
     }
   }
-
   refreshCoinHud();
   updateHUD();
 }
@@ -2021,7 +2004,6 @@ function sliceFruit(f, angle) {
 function update(dt) {
   const now = performance.now();
   const cutoff = now - bladeLife() * 1000;
-
   for (const [id, b] of Array.from(blades)) {
     while (b.trail.length && b.trail[0].t < cutoff) b.trail.shift();
     if (!b.active && b.trail.length === 0) {
@@ -2030,12 +2012,10 @@ function update(dt) {
       if (sessionBlade.touch === id) sessionBlade.touch = null;
     }
   }
-
   if (comboTimer > 0) {
     comboTimer -= dt;
     if (comboTimer <= 0) combo = 0;
   }
-
   if (state === 'playing') {
     elapsed += dt;
     spawnTimer -= dt;
@@ -2045,20 +2025,16 @@ function update(dt) {
       const densMul = Math.sqrt(curDensity());
       spawnTimer = (1.15 - 0.6 * diff + Math.random() * 0.5) / densMul;
     }
-
     const cap = redCap();
     const canGrow = redZones.length < cap;
-
     for (let i = redZones.length - 1; i >= 0; i--) {
       const z = redZones[i];
-
       if (canGrow) {
         z.age += dt;
         const p = Math.min(1, z.age / z.splitAt);
         z.scale = 1 + p * (RED_MAX_SCALE - 1);
         rebuildZonePts(z);
       }
-
       if (difficulty === DIFF_HARD) {
         z.cx += z.vx * dt;
         z.cy += z.vy * dt;
@@ -2067,14 +2043,12 @@ function update(dt) {
         if (z.cy - z.avgR < 0) { z.cy = z.avgR; z.vy = Math.abs(z.vy); }
         if (z.cy + z.avgR > H) { z.cy = H - z.avgR; z.vy = -Math.abs(z.vy); }
       }
-
       if (canGrow && z.age >= z.splitAt && (redZones.length + 1) <= cap) {
         const children = splitRedZone(z);
         redZones.splice(i, 1);
         for (const c of children) redZones.push(c);
       }
     }
-
     /* 首次有水果被红区覆盖时，弹一次教学提示 */
     if (!redZoneTutorialShown && redZones.length) {
       for (let i = 0; i < fruits.length; i++) {
@@ -2088,10 +2062,8 @@ function update(dt) {
       }
     }
   }
-
   updateAutoPointer(dt);
   processCutting();
-
   const MARGIN = 90;
   for (let i = fruits.length - 1; i >= 0; i--) {
     const f = fruits[i];
@@ -2100,22 +2072,18 @@ function update(dt) {
     f.x += f.vx * dt;
     f.y += f.vy * dt;
     f.rot += f.vrot * dt;
-
     if (!f.entered) {
       if (f.x + f.r > 0 && f.x - f.r < W && f.y + f.r > 0 && f.y - f.r < H) {
         f.entered = true;
       }
     }
-
     if (f.entered) {
-      if (f.x + f.r < -MARGIN || f.x - f.r > W + MARGIN ||
-          f.y + f.r < -MARGIN || f.y - f.r > H + MARGIN) {
+      if (f.x + f.r < -MARGIN || f.x - f.r > W + MARGIN || f.y + f.r < -MARGIN || f.y - f.r > H + MARGIN) {
         fruits.splice(i, 1);
         if (!f.isBomb) loseLife();
       }
     }
   }
-
   if (perfMode < 1) {
     for (let i = halves.length - 1; i >= 0; i--) {
       const h = halves[i];
@@ -2126,12 +2094,10 @@ function update(dt) {
       h.x += h.vx * dt;
       h.y += h.vy * dt;
       h.rot += h.vrot * dt;
-      if (h.x + h.r < -200 || h.x - h.r > W + 200 ||
-          h.y + h.r < -200 || h.y - h.r > H + 200) {
+      if (h.x + h.r < -200 || h.x - h.r > W + 200 || h.y + h.r < -200 || h.y - h.r > H + 200) {
         halves.splice(i, 1);
       }
     }
-
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.vy += G * 0.7 * dt;
@@ -2141,7 +2107,6 @@ function update(dt) {
       if (p.life <= 0) particles.splice(i, 1);
     }
   }
-
   if (perfMode < 2) {
     for (let i = floaters.length - 1; i >= 0; i--) {
       const t = floaters[i];
@@ -2150,7 +2115,6 @@ function update(dt) {
       if (t.life <= 0) floaters.splice(i, 1);
     }
   }
-
   if (shake > 0) shake = Math.max(0, shake - dt * 70);
   if (flash > 0) flash = Math.max(0, flash - dt * 2.6);
 }
@@ -2160,7 +2124,6 @@ function drawWholeFruit(x, y, r, rot, cfg) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-
   const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.05, 0, 0, r * 1.05);
   g.addColorStop(0, cfg.light);
   g.addColorStop(0.6, cfg.skin);
@@ -2169,7 +2132,6 @@ function drawWholeFruit(x, y, r, rot, cfg) {
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fillStyle = g;
   ctx.fill();
-
   if (cfg.id === 'watermelon') {
     ctx.save();
     ctx.beginPath();
@@ -2184,24 +2146,19 @@ function drawWholeFruit(x, y, r, rot, cfg) {
     }
     ctx.restore();
   }
-
   ctx.beginPath();
   ctx.ellipse(-r * 0.33, -r * 0.37, r * 0.23, r * 0.15, -0.7, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,255,255,0.38)';
   ctx.fill();
-
   ctx.restore();
 }
-
 function drawHalf(h) {
   const cfg = h.cfg, r = h.r;
   ctx.save();
   ctx.translate(h.x, h.y);
   ctx.rotate(h.rot);
-
   const a0 = h.side > 0 ? 0 : Math.PI;
   const a1 = h.side > 0 ? Math.PI : Math.PI * 2;
-
   ctx.beginPath();
   ctx.arc(0, 0, r, a0, a1);
   ctx.closePath();
@@ -2210,7 +2167,6 @@ function drawHalf(h) {
   ig.addColorStop(1, cfg.inner);
   ctx.fillStyle = ig;
   ctx.fill();
-
   if (cfg.seed) {
     ctx.fillStyle = cfg.seed;
     for (let i = 0; i < 7; i++) {
@@ -2223,28 +2179,23 @@ function drawHalf(h) {
       ctx.fill();
     }
   }
-
   const lw = Math.max(3, r * 0.18);
   ctx.beginPath();
   ctx.arc(0, 0, r - lw / 2, a0, a1);
   ctx.lineWidth = lw;
   ctx.strokeStyle = cfg.skin;
   ctx.stroke();
-
   ctx.beginPath();
   ctx.arc(0, 0, r - lw - 1, a0, a1);
   ctx.lineWidth = Math.max(1.2, r * 0.045);
   ctx.strokeStyle = cfg.dark;
   ctx.stroke();
-
   ctx.restore();
 }
-
 function drawBomb(x, y, r, rot) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-
   const g = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.05, 0, 0, r * 1.05);
   g.addColorStop(0, '#6b6b6b');
   g.addColorStop(0.65, '#2b2b2b');
@@ -2253,7 +2204,6 @@ function drawBomb(x, y, r, rot) {
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fillStyle = g;
   ctx.fill();
-
   ctx.beginPath();
   ctx.moveTo(0, -r * 0.95);
   ctx.quadraticCurveTo(r * 0.75, -r * 1.5, r * 0.25, -r * 1.95);
@@ -2261,7 +2211,6 @@ function drawBomb(x, y, r, rot) {
   ctx.strokeStyle = '#8b6b3d';
   ctx.lineCap = 'round';
   ctx.stroke();
-
   const t = performance.now() / 1000;
   const fr = r * 0.24 + Math.sin(t * 32) * r * 0.07;
   ctx.beginPath();
@@ -2271,15 +2220,12 @@ function drawBomb(x, y, r, rot) {
   ctx.shadowBlur = 18;
   ctx.fill();
   ctx.shadowBlur = 0;
-
   ctx.beginPath();
   ctx.ellipse(-r * 0.35, -r * 0.35, r * 0.2, r * 0.12, -0.7, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(255,255,255,0.32)';
   ctx.fill();
-
   ctx.restore();
 }
-
 function drawParticle(p) {
   const a = Math.max(0, p.life / p.maxLife);
   ctx.globalAlpha = a;
@@ -2289,7 +2235,6 @@ function drawParticle(p) {
   ctx.fill();
   ctx.globalAlpha = 1;
 }
-
 function drawFloater(t) {
   const a = Math.min(1, t.life / t.maxLife * 1.6);
   ctx.save();
@@ -2303,18 +2248,15 @@ function drawFloater(t) {
   ctx.fillText(t.text, t.x, t.y);
   ctx.restore();
 }
-
 function drawTrail() {
   const now = performance.now();
   const cutoff = now - bladeLife() * 1000;
   const cr = cutRadius();
-
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.shadowColor = '#8ef6ff';
   ctx.shadowBlur = 16;
-
   for (const b of blades.values()) {
     const pts = b.trail.filter(p => p.t >= cutoff);
     if (pts.length < 2) continue;
@@ -2330,7 +2272,6 @@ function drawTrail() {
   }
   ctx.restore();
 }
-
 function drawPointerRange() {
   if (state !== 'playing') return;
   const cr = cutRadius();
@@ -2344,7 +2285,6 @@ function drawPointerRange() {
     ctx.arc(b.x, b.y, cr, 0, Math.PI * 2);
     ctx.fillStyle = rg;
     ctx.fill();
-
     ctx.beginPath();
     ctx.arc(b.x, b.y, cr, 0, Math.PI * 2);
     ctx.strokeStyle = 'rgba(160,240,255,0.55)';
@@ -2353,21 +2293,17 @@ function drawPointerRange() {
     ctx.restore();
   }
 }
-
 function render() {
   ctx.save();
   if (shake > 0) {
     ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   }
-
   ctx.fillStyle = bgGrad;
   ctx.fillRect(-60, -60, W + 120, H + 120);
-
   for (const f of fruits) {
     if (f.isBomb) drawBomb(f.x, f.y, f.r, f.rot);
     else drawWholeFruit(f.x, f.y, f.r, f.rot, f.cfg);
   }
-
   if (perfMode < 1) {
     for (const h of halves) drawHalf(h);
     for (const p of particles) drawParticle(p);
@@ -2375,17 +2311,13 @@ function render() {
   if (perfMode < 2) {
     for (const t of floaters) drawFloater(t);
   }
-
   ctx.restore();
-
   if (state === 'playing' && redZones.length) {
     const t = performance.now() / 1000;
     for (const z of redZones) drawRedZone(z, t);
   }
-
   drawTrail();
   drawPointerRange();
-
   if (flash > 0) {
     ctx.fillStyle = 'rgba(255,225,160,' + (flash * 0.6) + ')';
     ctx.fillRect(0, 0, W, H);
@@ -2403,14 +2335,13 @@ function updateHUD() {
     livesEl.textContent = '❤️ ' + full + ' / ' + total;
   }
 }
-
 function loseLife() {
   if (state !== 'playing') return;
+  sfx.hurt();
   lives--;
   updateHUD();
   if (lives <= 0) gameOver();
 }
-
 function resetMenuOverlay() {
   state = 'menu';
   ovTitle.textContent = '切水果';
@@ -2419,22 +2350,21 @@ function resetMenuOverlay() {
   refreshMenuStats();
   refreshAutoUI();
 }
-
 function startGame() {
   if (!saveReady) return;
+  sfx.start();
   state = 'playing';
   fruits = []; halves = []; particles = []; floaters = [];
   redZones = [];
   redZoneTutorialShown = false;
   clearAllBlades();
-  autoPointer.x = null;
-  autoPointer.y = null;
-  autoPointer.target = null;
+  autoPointer.x = null; autoPointer.y = null; autoPointer.target = null;
   score = 0;
   lives = maxLives();
   runCoins = 0;
   combo = 0; comboTimer = 0;
-  elapsed = 0; spawnTimer = 0.6;
+  elapsed = 0;
+  spawnTimer = 0.6;
   shake = 0; flash = 0;
   spawnRedZones();
   updateHUD();
@@ -2444,30 +2374,25 @@ function startGame() {
   overlay.classList.add('hide');
   autoToggle.classList.add('show');
 }
-
 function gameOver() {
   if (state === 'over') return;
   state = 'over';
+  sfx.gameover();
   autoToggle.classList.remove('show');
   redZones = [];
-
   const earned = runCoins;
   save.coins += earned;
   if (score > save.bestScore) save.bestScore = score;
   runCoins = 0;
-
   refreshCoinHud();
   refreshMenuStats();
   persistCurrent();
-
   ovTitle.textContent = '游戏结束';
-  ovText.innerHTML =
-    '本局得分 <b style="color:#ffd166">' + score + '</b><br>' +
+  ovText.innerHTML = '本局得分 <b style="color:#ffd166">' + score + '</b><br>' +
     '获得金币 <b style="color:#ffd166">+' + earned + '</b>（难度 ×' + diffCoinMul() + '）<br>' +
     '金币总数 <b style="color:#ffd166">' + save.coins + '</b><br>' +
     '最高分 <b style="color:#ffd166">' + save.bestScore + '</b>';
   startBtn.textContent = '再来一局';
-
   overlay.classList.remove('hide');
 }
 
@@ -2487,22 +2412,47 @@ buyCoinBtn.addEventListener('click', () => buyUpgrade('coin'));
 autoBtn.addEventListener('click', () => setAutoMode(!save.autoMode));
 autoToggle.addEventListener('click', () => setAutoMode(!save.autoMode));
 
+/* 主菜单音效按钮 */
+soundBtn.addEventListener('click', () => {
+  const m = sfx.toggleMute();
+  refreshSoundBtn();
+  toast(m ? '音效已关闭' : '音效已开启');
+});
+
+/* 游戏内音效按钮（性能上方） */
+soundToggle.addEventListener('click', () => {
+  const m = sfx.toggleMute();
+  refreshSoundBtn();
+  toast(m ? '音效已关闭' : '音效已开启');
+});
+
+/* 全局按钮点击音 */
+document.addEventListener('click', (e) => {
+  if (e.target.closest('button')) sfx.click();
+}, true);
+
+/* 快捷键 M 切换静音 */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'm' || e.key === 'M') {
+    sfx.toggleMute();
+    refreshSoundBtn();
+    toast(sfx.isMuted() ? '音效已关闭' : '音效已开启');
+  }
+});
+
 /* ================= 输入 ================= */
 function getPos(e) {
   const r = canvas.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
-
 function endTouchPointer(id) {
   if (activeTouchId !== id) return;
   try { canvas.releasePointerCapture(id); } catch (_) {}
   activeTouchId = null;
   endSession('touch');
 }
-
 canvas.addEventListener('pointerdown', (e) => {
   if (save.autoMode && state === 'playing') return;
-
   if (isTouchLike(e)) {
     if (activeTouchId !== null) return;
     activeTouchId = e.pointerId;
@@ -2517,20 +2467,14 @@ canvas.addEventListener('pointerdown', (e) => {
     pushBladePoint(sessionBlade.mouse, p.x, p.y);
   }
 });
-
 canvas.addEventListener('pointermove', (e) => {
   if (save.autoMode && state === 'playing') return;
-
   if (isTouchLike(e)) {
     if (e.pointerId !== activeTouchId) return;
     const p = getPos(e);
     pushBladePoint(sessionBlade.touch, p.x, p.y);
   } else {
-    if (e.buttons !== 0 && (e.buttons & 1) === 0) {
-      endSession('mouse');
-      return;
-    }
-
+    if (e.buttons !== 0 && (e.buttons & 1) === 0) { endSession('mouse'); return; }
     const p = getPos(e);
     if (!sessionBlade.mouse) {
       beginSession('mouse');
@@ -2548,7 +2492,6 @@ canvas.addEventListener('pointermove', (e) => {
     pushBladePoint(sessionBlade.mouse, p.x, p.y);
   }
 });
-
 canvas.addEventListener('pointerenter', (e) => {
   if (isTouchLike(e)) return;
   const p = getPos(e);
@@ -2557,7 +2500,6 @@ canvas.addEventListener('pointerenter', (e) => {
     pushBladePoint(sessionBlade.mouse, p.x, p.y);
   }
 });
-
 canvas.addEventListener('pointerleave', (e) => {
   if (isTouchLike(e)) {
     endTouchPointer(e.pointerId);
@@ -2565,7 +2507,6 @@ canvas.addEventListener('pointerleave', (e) => {
     deactivateBlade(sessionBlade.mouse);
   }
 });
-
 function endPointer(e) {
   if (isTouchLike(e)) {
     endTouchPointer(e.pointerId);
@@ -2575,13 +2516,11 @@ function endPointer(e) {
 }
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
-
 function handleWindowPointerEnd(e) {
   if (isTouchLike(e)) endTouchPointer(e.pointerId);
 }
 window.addEventListener('pointerup', handleWindowPointerEnd);
 window.addEventListener('pointercancel', handleWindowPointerEnd);
-
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && activeTouchId !== null) {
     try { canvas.releasePointerCapture(activeTouchId); } catch (_) {}
@@ -2595,7 +2534,6 @@ let last = performance.now();
 function loop(now) {
   const rawDt = Math.min((now - last) / 1000, 0.05);
   last = now;
-
   const mult = (state === 'playing') ? curSpeed() : 1;
   let remaining = rawDt * mult;
   let guard = 0;
@@ -2604,18 +2542,16 @@ function loop(now) {
     update(step);
     remaining -= step;
   }
-
   render();
   requestAnimationFrame(loop);
 }
-
 resize();
 refreshToolUI();
+refreshSoundBtn();
 updateHUD();
 refreshCoinHud();
 refreshAutoUI();
 requestAnimationFrame(loop);
-
 initSave().then(() => {
   startBtn.disabled = false;
   startBtn.textContent = '开始游戏';
@@ -2623,7 +2559,6 @@ initSave().then(() => {
   resetMenuOverlay();
   renderSlots();
 });
-
 })();
 </script>
 </body>
