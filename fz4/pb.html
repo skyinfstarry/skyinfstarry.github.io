@@ -8,47 +8,28 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#F2EDE3;
-  --ink:#17150F;
-  --accent:#E8490F;
-  --dim:rgba(23,21,15,.5);
-  --groundtop:72vh;
+  --paper:#F2EDE3; --ink:#17150F; --accent:#E8490F;
+  --dim:rgba(23,21,15,.5); --groundtop:72vh;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden}
 body{
-  background:var(--paper);
-  color:var(--ink);
+  background:var(--paper); color:var(--ink);
   font-family:'Space Grotesk',-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
   user-select:none;-webkit-user-select:none;touch-action:none;
 }
-#trackbar{
-  position:fixed;left:0;right:0;top:calc(var(--groundtop) + 3px);bottom:0;
-  background:#E9E2CF;z-index:0;pointer-events:none;
-}
-#groundbar{
-  position:fixed;left:0;right:0;top:var(--groundtop);height:3px;
-  background:var(--ink);z-index:2;pointer-events:none;
-}
-canvas{
-  position:fixed;inset:0;width:100%;height:100%;
-  display:block;z-index:1;
-}
-#grain{
-  position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.05;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-#err{
-  position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;display:none;
+#trackbar{ position:fixed;left:0;right:0;top:calc(var(--groundtop) + 3px);bottom:0; background:#E9E2CF;z-index:0;pointer-events:none; }
+#groundbar{ position:fixed;left:0;right:0;top:var(--groundtop);height:3px; background:var(--ink);z-index:2;pointer-events:none; }
+canvas{ position:fixed;inset:0;width:100%;height:100%; display:block;z-index:1; }
+#grain{ position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
+#err{ position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;display:none;
   background:var(--accent);color:#fff;font:500 12px/1.4 'IBM Plex Mono',monospace;
-  letter-spacing:.06em;padding:8px 14px;border-radius:8px;max-width:72vw;word-break:break-all;
-}
-#tip{
-  position:fixed;bottom:170px;left:50%;transform:translateX(-50%);z-index:40;
+  letter-spacing:.06em;padding:8px 14px;border-radius:8px;max-width:72vw;word-break:break-all; }
+#tip{ position:fixed;bottom:170px;left:50%;transform:translateX(-50%);z-index:40;
   background:var(--ink);color:var(--paper);font:500 12px/1.5 'IBM Plex Mono',monospace;
   letter-spacing:.06em;padding:7px 16px;border-radius:99px;opacity:0;
-  pointer-events:none;transition:opacity .22s;white-space:nowrap;
-}
+  pointer-events:none;transition:opacity .22s;white-space:nowrap; }
 #tip.show{opacity:1}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
 #prog{position:absolute;top:0;left:0;height:3px;width:100%;background:rgba(23,21,15,.08)}
@@ -60,6 +41,7 @@ canvas{
 #dist i{font-style:normal;font-size:20px;color:var(--dim);margin-left:6px;font-weight:400}
 .row{display:flex;gap:24px;margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:14px;color:var(--dim)}
 #speed{transition:color .15s}
+#limit{color:var(--accent);font-weight:600}
 #bestbox{position:absolute;top:26px;right:30px;text-align:right}
 #best{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:500;margin-top:6px}
 #goldDisplay{
@@ -85,17 +67,10 @@ canvas{
 .hint{margin-top:10px;font-size:11px;letter-spacing:.18em;color:var(--dim)}
 #keywrap.teach .keycap{animation:teach 1.5s infinite}
 #keywrap.teach #keyD{animation-delay:.75s}
-@keyframes teach{0%,14%,100%{background:rgba(255,255,255,.45);border-color:var(--ink);color:var(--ink)}
-7%{background:var(--accent);border-color:var(--accent);color:#fff}}
+@keyframes teach{0%,14%,100%{background:rgba(255,255,255,.45);border-color:var(--ink);color:var(--ink)} 7%{background:var(--accent);border-color:var(--accent);color:#fff}}
 #corner{position:absolute;right:30px;bottom:28px;font-size:11px;letter-spacing:.18em;color:var(--dim)}
-#diag{
-  position:absolute;left:30px;bottom:28px;font-family:'IBM Plex Mono',monospace;
-  font-size:11px;letter-spacing:.06em;color:var(--dim);
-}
-#overlay{
-  position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;
-  background:rgba(242,237,227,.72);backdrop-filter:blur(3px);
-}
+#diag{ position:absolute;left:30px;bottom:28px;font-family:'IBM Plex Mono',monospace; font-size:11px;letter-spacing:.06em;color:var(--dim); }
+#overlay{ position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20; background:rgba(242,237,227,.72);backdrop-filter:blur(3px); }
 #ovbox{text-align:center;animation:in .4s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes in{from{opacity:0;transform:translateY(16px)}}
 .ovlab{font-size:12px;letter-spacing:.36em;color:var(--accent);font-weight:700}
@@ -148,8 +123,7 @@ canvas{
 #mobox{
   background:var(--paper);border:2px solid var(--ink);border-radius:18px;
   padding:24px 26px;min-width:min(88vw,400px);max-width:92vw;max-height:82vh;overflow:auto;
-  box-shadow:0 18px 50px rgba(23,21,15,.18);
-  animation:in .3s cubic-bezier(.2,.9,.3,1.15);text-align:center;
+  box-shadow:0 18px 50px rgba(23,21,15,.18); animation:in .3s cubic-bezier(.2,.9,.3,1.15);text-align:center;
 }
 .mtitle{font-size:12px;letter-spacing:.3em;font-weight:700;color:var(--accent)}
 .mgold{margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600}
@@ -176,7 +150,6 @@ canvas{
   color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;
 }
 .mclose:active{background:var(--ink);color:var(--paper)}
-/* ---- 章节折叠 ---- */
 .chtitle{margin-top:18px;font-size:12px;letter-spacing:.22em;font-weight:700;color:var(--ink);text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
 .chev{color:var(--dim);font-weight:400}
 .chwrap.collapsed .lvgrid,.chwrap.collapsed .chlock{display:none}
@@ -194,15 +167,11 @@ canvas{
 .lvbtn.cur small{color:rgba(255,255,255,.82)}
 .lvbtn.lock{opacity:.4;cursor:not-allowed;border-style:dashed}
 @media (max-width:640px){
-  #dist{font-size:44px}
-  .ovnum{font-size:58px}
-  #panel{top:16px;left:18px}
-  #bestbox{top:16px;right:18px}
+  #dist{font-size:44px} .ovnum{font-size:58px}
+  #panel{top:16px;left:18px} #bestbox{top:16px;right:18px}
   #goldDisplay{top:16px;font-size:15px;padding:5px 12px}
-  #hudbtns{margin-top:8px}
-  .ibtn{width:36px;height:36px;font-size:17px}
-  .itemball{width:38px;height:38px;font-size:18px}
-  #gearRow{gap:9px}
+  #hudbtns{margin-top:8px} .ibtn{width:36px;height:36px;font-size:17px}
+  .itemball{width:38px;height:38px;font-size:18px} #gearRow{gap:9px}
 }
 </style>
 </head>
@@ -219,7 +188,7 @@ canvas{
   <div id="panel">
     <div class="lab"><span id="lvname">50 M DASH</span> <b>·</b> 极简跑步模拟器</div>
     <div id="dist"><span id="dn">0.0</span><i>m</i></div>
-    <div class="row"><span id="time">0.00 s</span><span id="speed">0.0 m/s</span></div>
+    <div class="row"><span id="time">0.00 s</span><span id="speed">0.0 m/s</span><span id="limit"></span></div>
   </div>
   <div id="bestbox">
     <div class="lab">BEST</div>
@@ -262,9 +231,7 @@ addEventListener('unhandledrejection', ev => reportErr('异步', ev.reason));
 
 /* ============ 参数 ============ */
 const CFG = {
-  dt:1/240, iter:6,
-  g:9.8, damp:0.9999,
-  rest:0.02, mu:0.7, bite:0.21,
+  dt:1/240, iter:6, g:9.8, damp:0.9999, rest:0.02, mu:0.7, bite:0.21,
   swingT:0.26, huntT:0.55, pushT:0.15,
   swingKp:260, swingKd:24, swingFmax:90,
   strideBase:0.55, strideGain:0.05, strideMax:1.15, swingLift:0.28,
@@ -273,8 +240,7 @@ const CFG = {
   armKp:150, armKd:16, armFmax:28, armReach:0.30,
   upKp:180, upKd:20, lean:0.10,
   springK:520, springD:32, springLen:0.865, springMax:0.18, springFmax:110, springMinHip:0.10,
-  standKp:40, standKd:10, standAmax:45, standChest:0.45,
-  standFootReact:0.12, standFootMax:0.55,
+  standKp:40, standKd:10, standAmax:45, standChest:0.45, standFootReact:0.12, standFootMax:0.55,
   dragK:0.02, relax:60,
   /* ---- 泡泡球 ---- */
   ballR:0.85, ballM:6, ballDamp:0.5, ballRest:0.55, ballMu:0.5, ballRoll:0.35, ballPush:85,
@@ -283,11 +249,17 @@ const CFG = {
   hurdleMass:4, hImpMax:2.2, ballImpMax:1.4,
   /* ---- 滑板 ---- */
   skSwingT:0.18, skPushT:0.20, skPushA:20, skDrag:0.012, skRoll:0.5, skMass:5,
-  skSpinAir:40,     /* 空中蹬地带板转体的角加速度（rad/s²） */
-  skSpinMax:14,     /* 转速上限（rad/s） */
-  skThK:36, skThD:12, /* 贴地时俯仰弹簧-阻尼（落板会晃几下再稳） */
+  skSpinAir:40, skSpinMax:14, skThK:36, skThD:12,
   /* ---- 金币倍率 ---- */
-  multStep:0.1, hurdleMult:1.2, hillMult:1.44,
+  multStep:0.1, hurdleMult:1.2, hillMult:1.44, facMult:1.728,
+  /* ---- 工厂 ---- */
+  facBeltV:25, facTop:5, elevW:2.6, elevV:2.2, elevWait:5,
+  dieT:1.2, checkGap:200,
+  pitDepth:2.5, lavaY:2.0, pitW:4, rampLen:2, rampTan:0.1763, beltAcc:1,
+  snapMax:0.3,     /* 【修28】落地/钳制最大瞬移距离：超过视为深陷（坑壁内），不钳 */
+  facLim:0.2,      /* 工厂限时 = 距离 × 0.2 */
+  beltLayer:-4,    /* "在二层带上"统一阈值（带只在平台 -5 层） */
+  /* 10° 起跳坡 · 铁水坑宽 4m · 铁水液面在坑深 2.0m（lavaY），碰到才死 · 掉坑撞壁不弹回 */
 };
 
 /* ============ 章节 & 关卡 ============ */
@@ -298,47 +270,36 @@ const LEVEL_DIST = [
 ];
 const CHAPTERS = [
   { name:'第一章 · 平地跑', hurdle:false, levels:LEVEL_DIST },
-  { name:'第二章 · 跨栏',  hurdle:true,  levels:LEVEL_DIST },
-  { name:'第三章 · 山丘',  hills:true,   levels:LEVEL_DIST },
+  { name:'第二章 · 跨栏', hurdle:true, levels:LEVEL_DIST },
+  { name:'第三章 · 山丘', hills:true, levels:LEVEL_DIST },
+  { name:'第四章 · 工厂', factory:true, levels:LEVEL_DIST },
 ];
 const LEVELS = [];
-CHAPTERS.forEach((c,ci)=>c.levels.forEach((lv,li)=>LEVELS.push({dist:lv.dist,name:lv.name,ch:ci,idx:li,hurdle:!!c.hurdle,hills:!!c.hills})));
+CHAPTERS.forEach((c,ci)=>c.levels.forEach((lv,li)=>LEVELS.push({dist:lv.dist,name:lv.name,ch:ci,idx:li,hurdle:!!c.hurdle,hills:!!c.hills,factory:!!c.factory})));
 const IDX_3KM = 5;
 
 /* ============ 道具 / 载具 / 升级 & 存档 ============ */
 const ITEMS = {
-  bomb:{ name:'炸弹', price:1000, icon:'💣',
-    desc:'在身后引爆，把你向前炸飞——当前速度越快炸得越猛，连炸可以起飞。电脑按 1 使用，触屏点右侧图标。' },
-  mine:{ name:'地雷', price:500, icon:'💥',
-    desc:'放置在身前脚下，踩中后向上向前炸飞。电脑按 2 放置，触屏点右侧图标。' }
+  bomb:{ name:'炸弹', price:1000, icon:'💣', desc:'在身后引爆，把你向前炸飞——当前速度越快炸得越猛，连炸可以起飞。电脑按 1 使用，触屏点右侧图标。工厂里可以借二层平台加速带+炸弹飞越铁水坑。' },
+  mine:{ name:'地雷', price:500, icon:'💥', desc:'放置在身前脚下，踩中后向上向前炸飞。电脑按 2 放置，触屏点右侧图标。工厂里可以借地雷跳过铁水坑。' }
 };
 const VEHICLES = {
-  bubble:{ name:'泡泡球', price:3000, icon:'🫧',
-    desc:'钻进大泡泡里跑：点一下蹬一整圈（腿走完 swing→hunt→push 才接受下一次点击，中途再按无效），交替按 A/D 保持节奏。极速约 15 m/s（线性阻尼 + 滚阻平衡）。速度低于 5 m/s 时才能穿上；移动中随时可点出。山丘图里高速冲坡顶会真的飞出去。' },
-  skate:{ name:'滑板', price:8000, icon:'🛹',
-    desc:'左脚站板，右脚蹬地：按 A 或按 D 都是右脚蹬地加速（交替按或长按蹬得更快）。极速约 25 m/s（风阻＋轴承摩擦）。速度低于 5 m/s 才能跳上板；随时可跳下，动量保留。人板一体焊死：骑手就是那具真布娃娃（和人类模式同一套身体），双脚焊在板面永不脱落（蹬地瞬间除外——脚会做出离板踩地的动画，但不参与物理）。滑板 360° 无死角自由旋转，空中蹬地仍有效（力度为地面的 0.3 倍）并带板转体。商店里有两级升级。' },
+  bubble:{ name:'泡泡球', price:3000, icon:'🫧', desc:'钻进大泡泡里跑：点一下蹬一整圈（腿走完 swing→hunt→push 才接受下一次点击，中途再按无效），交替按 A/D 保持节奏。极速约 15 m/s（线性阻尼 + 滚阻平衡）。速度低于 5 m/s 时才能穿上；移动中随时可点出。山丘图里高速冲坡顶会真的飞出去。工厂里：掉进铁水坑碰到铁水=死（复活后载具保留）。' },
+  skate:{ name:'滑板', price:8000, icon:'🛹', desc:'左脚站板，右脚蹬地：按 A 或按 D 都是右脚蹬地加速（交替按或长按蹬得更快）。极速约 25 m/s（风阻＋轴承摩擦）。速度低于 5 m/s 才能跳上板；随时可跳下，动量保留。人板一体焊死：骑手就是那具真布娃娃（和人类模式同一套身体），双脚焊在板面永不脱落（蹬地瞬间除外——脚会做出离板踩地的动画，但不参与物理）。滑板 360° 无死角自由旋转，空中蹬地仍有效（力度为地面的 0.3 倍）并带板转体。商店里有两级升级。工厂里：碰到铁水=死（复活后载具保留），借 10° 起跳坡飞过去。' },
 };
 const UPGRADES = {
-  wing1:{ name:'尾翼与前翼', price:3000, icon:'🪽', req:null,
-    desc:'给滑板加装前翼与尾翼：极速 +10%，下压力 +20%——在山丘图冲坡不容易飞起来。' },
-  bearing2:{ name:'更好的轴承与副翼', price:5000, icon:'⚙️', req:'wing1',
-    desc:'陶瓷轴承＋副翼套件：蹬地加速度 +10%，极速再 +30%（总极速约为基础的 1.43 倍）。需要先安装「尾翼与前翼」。' },
+  wing1:{ name:'尾翼与前翼', price:3000, icon:'🪽', req:null, desc:'给滑板加装前翼与尾翼：极速 +10%，下压力 +20%——在山丘图冲坡不容易飞起来。' },
+  bearing2:{ name:'更好的轴承与副翼', price:5000, icon:'⚙️', req:'wing1', desc:'陶瓷轴承＋副翼套件：蹬地加速度 +10%，极速再 +30%（总极速约为基础的 1.43 倍）。需要先安装「尾翼与前翼」。' },
 };
-
 const SAVE_KEY = 'dash100saveV3';
 let SAVE = {
-  gold:0,
-  unlockedSet:[0],
-  items:{bomb:0,mine:0},
-  vehicles:{bubble:false,skate:false},
-  vehicleOn:{bubble:false,skate:false},
+  gold:0, unlockedSet:[0], items:{bomb:0,mine:0},
+  vehicles:{bubble:false,skate:false}, vehicleOn:{bubble:false,skate:false},
   upgrades:{wing1:false,bearing2:false},
-  bests:{},
-  lastLevel:0,
+  bests:{}, lastLevel:0,
 };
 let levelIndex = 0;
 let distTarget = LEVELS[0].dist;
-
 function isUnlocked(i){ return SAVE.unlockedSet.includes(i); }
 function unlockLevel(i){
   if(i<0 || i>=LEVELS.length || isUnlocked(i)) return false;
@@ -397,7 +358,7 @@ function resize(){
   cv.width = Math.max(1, Math.round(W*dpr));
   cv.height = Math.max(1, Math.round(H*dpr));
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.lineCap='round'; ctx.lineJoin='round';
   S = Math.max(68, Math.min(150, Math.min(W,H)*0.155));
   groundPx = groundbar.getBoundingClientRect().top;
   canvasSelfTest();
@@ -435,12 +396,12 @@ function tone(fr,dur,vol,delay=0,type='triangle'){
   o.connect(g); g.connect(AC.destination);
   o.start(t); o.stop(t+dur+0.02);
 }
-const sfxStep  = v => noiseBurst(0.07, 650+Math.random()*300, 0.16*Math.min(v,2));
+const sfxStep = v => noiseBurst(0.07, 650+Math.random()*300, 0.16*Math.min(v,2));
 const sfxFinish= () => { tone(523,.14,.15); tone(659,.14,.15,.11); tone(784,.14,.15,.22); tone(1047,.32,.16,.33); };
-const sfxBoom  = () => { noiseBurst(0.4, 220, 0.55); tone(48,0.45,0.3,0,'sine'); tone(120,0.18,0.14,0,'square'); };
-const sfxBuy   = () => { tone(880,.09,.13); tone(1320,.13,.11,.09); };
-const sfxDeny  = () => { tone(160,.14,.12,0,'square'); };
-const sfxHit   = () => { noiseBurst(0.1, 900, 0.3); tone(220,0.08,0.12,0,'square'); };
+const sfxBoom = () => { noiseBurst(0.4, 220, 0.55); tone(48,0.45,0.3,0,'sine'); tone(120,0.18,0.14,0,'square'); };
+const sfxBuy = () => { tone(880,.09,.13); tone(1320,.13,.11,.09); };
+const sfxDeny = () => { tone(160,.14,.12,0,'square'); };
+const sfxHit = () => { noiseBurst(0.1, 900, 0.3); tone(220,0.08,0.12,0,'square'); };
 
 /* ============ 人体 ============ */
 const SOLE = 0.012;
@@ -463,8 +424,7 @@ function buildBody(){
   pts=[hip,chest,head,Lk,Lf,Rk,Rf,Le,Lh,Re,Rh];
   cons=[];
   const rod=(a,b,l)=>cons.push({a,b,len:l,k:1,type:'rod'});
-  rod(head,chest,0.34);
-  rod(chest,hip,0.42);
+  rod(head,chest,0.34); rod(chest,hip,0.42);
   rod(hip,Lk,0.44); rod(Lk,Lf,0.44);
   rod(hip,Rk,0.44); rod(Rk,Rf,0.44);
   rod(chest,Le,0.30); rod(Le,Lh,0.28);
@@ -501,15 +461,24 @@ function jointDirs(){
   jdir(chest,legR.elbow,legR.hand,-1,0.02,0.3);
 }
 function collideGround(p,dt){
-  const g0=(terrain?terrainY(p.x):0)+p.gy;
+  const g0=(factory?supportAt(p.x,p.py):(terrain?terrainY(p.x):0))+p.gy;
   if(p.y<=g0) return;
+  /* 【修28】深陷（坑内/坑壁内）不瞬移钳回地表——只允许把贴面的物体按下来 */
+  if(p.y > g0+CFG.snapMax) return;
   const vx=p.x-p.px, vy=p.y-p.py;
   p.y=g0;
-  let nvx=vx*(1-CFG.bite);
+  /* "在二层带上"统一阈值：带只在平台层（g0<CFG.beltLayer），只加速不削速 */
+  const belt=(factory && g0<CFG.beltLayer)?beltAt(p.x):0;
+  /* bite 咬合摩擦：普通地面每次触地削 21% 水平速度；
+     带上例外——vx>=belt（超速踩带）不咬，维持"带只加速不削速" */
+  let nvx = belt>0
+    ? ((vx<belt) ? vx+Math.min(CFG.beltAcc*dt, belt-vx) : vx)
+    : vx*(1-CFG.bite);
   if(vy>0){
     p.py=g0+vy*CFG.rest;
-    const cut=Math.min(Math.abs(nvx), CFG.mu*vy*0.6);
-    nvx-=Math.sign(nvx)*cut;
+    const rel=nvx-belt;
+    const cut=Math.min(Math.abs(rel), CFG.mu*vy*0.6);
+    nvx-=Math.sign(rel||1)*cut;
     if(vy>0.02) p.landV=vy;
   }
   p.px=p.x-nvx;
@@ -533,27 +502,31 @@ function upright(dt){
   const Fc=Math.max(-25, Math.min(ec*CFG.upKp*0.5-((chest.x-chest.px)/dt-vxh)*CFG.upKd*0.5, 45));
   chest.ax+=Fc; hip.ax-=Fc*0.15;
 }
+/* 站立肌：【作者拍板】山丘/平地用世界 0 线基准（原设计手感），
+   仅工厂查 supportAt 真实支撑（坑上幽灵支撑修复） */
 function standMuscle(dt,targetHip){
   for(const leg of [legL,legR]){
     const f=leg.foot;
-    if(f.y < f.gy-0.03) continue;
+    const sup=(factory?supportAt(f.x,f.y):0);
+    if(f.y < sup+f.gy-0.03) continue;
     if(Math.abs(hip.x-f.x) > CFG.standFootMax) continue;
     const vyh=(hip.y-hip.py)/dt;
     let aUp=(hip.y-targetHip)*CFG.standKp + vyh*CFG.standKd;
     aUp=Math.max(0, Math.min(aUp, CFG.standAmax));
     if(aUp<=0) continue;
-    hip.ay -= aUp;
-    chest.ay-= aUp*CFG.standChest;
-    head.ay -= aUp*0.12;
-    f.ay += aUp*CFG.standFootReact;
-    leg.knee.ay += aUp*0.05;
+    hip.ay -= aUp; chest.ay-= aUp*CFG.standChest; head.ay -= aUp*0.12;
+    f.ay += aUp*CFG.standFootReact; leg.knee.ay += aUp*0.05;
   }
 }
+/* 腿弹簧：同上 */
 function legSpring(dt,gain,forceGround=false){
   for(const leg of [legL,legR]){
     if(leg.phase==='swing' && leg.t>CFG.swingT*0.45) continue;
     const f=leg.foot;
-    if(!forceGround && f.y < f.gy-0.03) continue;
+    if(!forceGround){
+      const sup=(factory?supportAt(f.x,f.y):0);
+      if(f.y < sup+f.gy-0.03) continue;
+    }
     if(f.y-hip.y < CFG.springMinHip) continue;
     const dx=hip.x-f.x, dy=hip.y-f.y, d=Math.hypot(dx,dy)||1e-9;
     const deficit=Math.min(CFG.springLen-d, CFG.springMax);
@@ -574,8 +547,8 @@ function legUpdate(leg,dt){
       const hv=Math.max(0,(hip.x-hip.px)/dt);
       const stride=Math.min(CFG.strideBase+hv*CFG.strideGain, CFG.strideMax);
       const tx=hip.x+stride;
-      /* [FIX1] 摆腿目标补地形高度：与绘制虚线一致，山丘不再往山体里砸/往天上拽 */
-      const ty=(terrain?terrainY(tx):0)+f.gy-0.02-CFG.swingLift*Math.sin(Math.PI*p);
+      const sup=factory?supportAt(tx,hip.y):(terrain?terrainY(tx):0);
+      const ty=sup+f.gy-0.02-CFG.swingLift*Math.sin(Math.PI*p);
       const rvx=(f.x-f.px)/dt-(hip.x-hip.px)/dt;
       const rvy=(f.y-f.py)/dt-(hip.y-hip.py)/dt;
       const [Fx,Fy]=clampF(
@@ -592,21 +565,18 @@ function legUpdate(leg,dt){
     case 'hunt':{
       f.ay+=CFG.stepDownA;
       leg.t-=dt;
-      const gy=(terrain?terrainY(f.x):0)+f.gy;
+      const gy=(factory?supportAt(f.x,f.y):(terrain?terrainY(f.x):0))+f.gy;
       if(f.y > gy-0.005){ leg.phase='push'; leg.t=CFG.pushT; }
       else if(leg.t<=0) leg.phase='idle';
       break;
     }
     case 'push':{
-      const gy=(terrain?terrainY(f.x):0)+f.gy;
+      const gy=(factory?supportAt(f.x,f.y):(terrain?terrainY(f.x):0))+f.gy;
       if(f.y > gy-0.03){
-        hip.ax +=CFG.pushH;
-        hip.ay -=CFG.pushV;
-        chest.ax +=CFG.pushH*0.45;
-        chest.ay-=CFG.pushV*0.45;
+        hip.ax +=CFG.pushH; hip.ay -=CFG.pushV;
+        chest.ax +=CFG.pushH*0.45; chest.ay-=CFG.pushV*0.45;
         f.ax -=CFG.pushF; f.ay+=6;
-        if((f.x-f.px)/dt<-0.6) skidOn(leg);
-        else skidOff(leg);
+        if((f.x-f.px)/dt<-0.6) skidOn(leg); else skidOff(leg);
       } else skidOff(leg);
       leg.t-=dt;
       if(leg.t<=0){ leg.phase='idle'; skidOff(leg); }
@@ -635,8 +605,7 @@ function muscles(dt){
   for(const p of pts){
     p.ay+=CFG.g;
     const vx=(p.x-p.px)/dt, vy=(p.y-p.py)/dt, sp=Math.hypot(vx,vy);
-    p.ax-=CFG.dragK*sp*vx;
-    p.ay-=CFG.dragK*sp*vy;
+    p.ax-=CFG.dragK*sp*vx; p.ay-=CFG.dragK*sp*vy;
   }
   if(gameState==='ready'||gameState==='run'){
     upright(dt);
@@ -647,19 +616,16 @@ function muscles(dt){
     armDrive(dt);
   }
 }
-
-/* ============ 整体中心（计时/判线用） ============ */
 function bodyCenterX(){
   if(ballOn()) return ball.x;
-  /* 滑板模式骑手就是真布娃娃（pts），与人模式共用同一套计算 */
   let s=0, m=0;
   for(const p of pts){ s+=p.x*p.m; m+=p.m; }
   return s/m;
 }
 
 /* ================================================================
-   山丘地形（第三章）—— 分层生成版
-================================================================ */
+   山丘地形（第三章）
+   ================================================================ */
 let terrain=null;
 function mulberry32(a){
   return function(){
@@ -675,8 +641,10 @@ function buildTerrain(){
   const lv=LEVELS[levelIndex];
   if(!lv.hills){
     terrain=null;
-    trackbarEl.style.visibility='visible';
-    groundbar.style.visibility='visible';
+    if(!LEVELS[levelIndex].factory){
+      trackbarEl.style.visibility='visible';
+      groundbar.style.visibility='visible';
+    }
     return;
   }
   const rng=mulberry32(4242+levelIndex*104729);
@@ -723,10 +691,8 @@ function buildTerrain(){
       for(let i=0;i<h.length;i++) h[i]=out[i];
     }
   }
-  clipSlope(hs,1.60);
-  smooth(hs,3);
-  clipSlope(hs,1.62);
-  smooth(hs,1);
+  clipSlope(hs,1.60); smooth(hs,3);
+  clipSlope(hs,1.62); smooth(hs,1);
   clipSlope(hs,HILL_SLOPE_HARD);
   terrain={x0,dx,h:hs};
   trackbarEl.style.visibility='hidden';
@@ -748,6 +714,203 @@ function terrainSlope(x){
   return (terrainY(x+d)-terrainY(x-d))/(2*d);
 }
 
+/* ================================================================
+   工厂（第四章）
+   ================================================================ */
+let factory=null;
+let deadState=null;
+let checkpointX=0;
+
+function inPit(x){
+  if(!factory) return false;
+  for(const p of factory.pits){
+    if(p.x1<=x) continue;
+    if(p.x0>x) break;
+    return true;
+  }
+  return false;
+}
+function rampH(x){
+  if(!factory) return 0;
+  for(const r of factory.ramps){
+    if(r.x1<x) continue;
+    if(r.x0>x) break;
+    return -(x-r.x0)*CFG.rampTan;
+  }
+  return 0;
+}
+function factorySlope(x){
+  if(!factory) return 0;
+  for(const r of factory.ramps){
+    if(r.x1<x) continue;
+    if(r.x0>x) break;
+    return -CFG.rampTan;
+  }
+  return 0;
+}
+function supportAt(x,yPrev){
+  if(!factory) return terrain?terrainY(x):0;
+  const hw=CFG.elevW/2;
+  let g=inPit(x)?CFG.pitDepth:0;
+  const rh=rampH(x);
+  if(rh!==0 && rh<g && rh>=yPrev-0.02) g=rh;
+  for(const p of factory.plats){
+    if(p.x1<x) continue;
+    if(p.x0>x) break;
+    if(-CFG.facTop>=yPrev-0.02 && -CFG.facTop<g) g=-CFG.facTop;
+  }
+  for(const e of factory.elevs){
+    if(e.x+hw<x) continue;
+    if(e.x-hw>x) break;
+    if(e.y>=yPrev-0.02 && e.y<g) g=e.y;
+  }
+  return g;
+}
+function beltAt(x){
+  if(!factory) return 0;
+  for(const c of factory.conveyors){
+    if(c.x1<x) continue;
+    if(c.x0>x) break;
+    return CFG.facBeltV;
+  }
+  return 0;
+}
+function buildFactory(){
+  const lv=LEVELS[levelIndex];
+  if(!lv.factory){
+    factory=null;
+    if(!lv.hills){
+      trackbarEl.style.visibility='visible';
+      groundbar.style.visibility='visible';
+    }
+    return;
+  }
+  trackbarEl.style.visibility='hidden';
+  groundbar.style.visibility='hidden';
+  const rng=mulberry32(9021+levelIndex*104729);
+  factory={plats:[],conveyors:[],elevs:[],pits:[],ramps:[],signs:[],checks:[0],anim:0};
+  const EW=CFG.elevW, HW=EW/2;
+  let x=12, guard=0;
+  const guardMax=Math.ceil(distTarget/25)+80;
+  while(x<distTarget-24 && guard++<guardMax){
+    factory.signs.push({x:x+1, nearElev:false, gy:0});
+    const exU=x+3+HW;
+    factory.elevs.push({x:exU,y:0,py:0,phase:'wait',t:CFG.elevWait});
+    const p0=exU+HW;
+    const pdx=p0+12+rng()*8;
+    factory.plats.push({x0:p0, x1:pdx});
+    factory.conveyors.push({x0:p0+1, x1:pdx-1});
+    const exD=pdx+HW;
+    factory.elevs.push({x:exD,y:-CFG.facTop,py:-CFG.facTop,phase:'wait',t:CFG.elevWait,down:true});
+    factory.signs.push({x:pdx-2.5, nearElev:true, gy:-CFG.facTop});
+    let gx=exD+HW+3;
+    factory.ramps.push({x0:gx, x1:gx+CFG.rampLen});
+    let px0=gx+CFG.rampLen+0.2;
+    const np=1+Math.floor(rng()*3);
+    for(let i=0;i<np;i++){
+      factory.pits.push({x0:px0, x1:px0+CFG.pitW});
+      px0+=CFG.pitW+1.2;
+    }
+    x=px0+6+rng()*10;
+  }
+  for(let cx=CFG.checkGap; cx<distTarget-10; cx+=CFG.checkGap){
+    let ax=cx, g=0;
+    while(g++<10){
+      const bad=factory.pits.find(p=>ax>p.x0-4&&ax<p.x1+4);
+      if(!bad) break;
+      ax=bad.x0-6;
+    }
+    factory.checks.push(ax);
+  }
+}
+function stepFactory(dt){
+  if(!factory) return;
+  factory.anim+=dt;
+  const hw=CFG.elevW/2;
+  for(const e of factory.elevs){
+    e.py=e.y;
+    if(e.phase==='wait'){
+      e.t-=dt;
+      if(e.t<=0) e.phase=(e.y>-CFG.facTop*0.5)?'up':'down';
+    }else if(e.phase==='up'){
+      e.y-=CFG.elevV*dt;
+      if(e.y<=-CFG.facTop){ e.y=-CFG.facTop; e.phase='wait'; e.t=CFG.elevWait; }
+    }else{
+      e.y+=CFG.elevV*dt;
+      if(e.y>=0){ e.y=0; e.phase='wait'; e.t=CFG.elevWait; }
+    }
+    const evy=(e.y-e.py)/dt;
+    const x0=e.x-hw, x1=e.x+hw;
+    if(ballOn()){
+      if(ball.x>x0&&ball.x<x1 && Math.abs(ball.y-(e.y-CFG.ballR))<0.09){ ball.y=e.y-CFG.ballR; ball.vy=evy; }
+    }else if(skateOn()){
+      if(sk.x>x0&&sk.x<x1 && Math.abs(sk.y-(e.y+skBoardCenterY()))<0.09){ sk.y=e.y+skBoardCenterY(); sk.vy=evy; }
+    }
+    if(pts){
+      for(const p of pts){
+        if(p.x>x0&&p.x<x1 && Math.abs(p.y-e.y)<0.03){ p.y=e.y; p.py=p.y-evy*dt; }
+      }
+    }
+  }
+  if(gameState!=='done') pitDeaths();
+}
+/* 【按作者要求】碰到铁水液面（lavaY=2.0m 深）才算死；
+   球/板也用移动包围盒判定——撞壁卡住后仍落在坑 x 范围内，必死无疑 */
+function pitDeaths(){
+  if(!factory) return;
+  const LAVA=CFG.lavaY;
+  for(const p of factory.pits){
+    if(ballOn()){
+      const a=Math.min(ball.x,ball.px), b=Math.max(ball.x,ball.px);
+      if(b>p.x0 && a<p.x1 && ball.y+CFG.ballR>LAVA){ killPlayer('pit',p.x0); return; }
+    }else if(skateOn()){
+      const a=Math.min(sk.x,sk.px), b=Math.max(sk.x,sk.px);
+      if(b>p.x0 && a<p.x1 && sk.y+0.17>LAVA){ killPlayer('pit',p.x0); return; }
+    }else if(pts){
+      for(const q of pts){
+        const a=Math.min(q.x,q.px), b=Math.max(q.x,q.px);
+        if(b>p.x0 && a<p.x1 && q.y>LAVA){ killPlayer('pit',p.x0); return; }
+      }
+    }
+  }
+}
+function killPlayer(cause, fx){
+  if(deadState) return;
+  deadState={t:CFG.dieT, cause};
+  sfxBoom();
+  const px=ballOn()?ball.x:(skateOn()?sk.x:hip.x);
+  const py=ballOn()?ball.y:(skateOn()?sk.y:hip.y);
+  booms.push({x:px,y:py,t:0});
+  for(let i=0;i<16;i++) spawnDust(px+rnd(-.4,.4), py+rnd(-.4,.2), 8);
+  if(cause==='pit'&&fx!==undefined){
+    for(let i=0;i<12;i++) spawnDust(fx+rnd(-0.8,4), rnd(0.3,1.5), 9);
+  }
+  if(factory && factory.checks && factory.checks.length){
+    let c=0;
+    for(const cx of factory.checks) if(cx<=px) c=cx;
+    checkpointX=c;
+  }else{
+    checkpointX=0;
+  }
+}
+/* 【按作者要求】复活保留载具：原来强制脱下，现在原样保留并重新穿好 */
+function respawn(){
+  const x=checkpointX;
+  saveSave();
+  ball=null; sk=null;
+  const keepBubble = SAVE.vehicles.bubble && SAVE.vehicleOn.bubble;
+  const keepSkate  = SAVE.vehicles.skate  && SAVE.vehicleOn.skate;
+  buildBody();
+  for(const p of pts){ p.x+=x-hip.x; p.px=p.x; p.py=p.y; }
+  if(keepBubble) initBall();
+  else if(keepSkate) initSkate();
+  ghost=pts.map(p=>[p.x,p.y]);
+  deadState=null;
+  camX = ballOn()?ball.x : (skateOn()?sk.x : hip.x);
+  renderGear();
+  showTip('💀 碰到铁水了 · 从检查点复活 · 载具保留');
+}
+
 /* ============ 泡泡球 ============ */
 let ball=null;
 const ballOn = ()=> !!(ball && SAVE.vehicleOn.bubble);
@@ -756,98 +919,124 @@ function initBall(){
   try{ vx0=(chest.x-chest.px)/CFG.dt; }catch(e){}
   if(!isFinite(vx0)) vx0=0;
   vx0=Math.max(-CFG.vehEnterSpeed, Math.min(CFG.vehEnterSpeed, vx0));
-  ball={
-    x:hip.x, y:terrainY(hip.x)-(CFG.ballR+0.03),
-    px:hip.x, vx:vx0, vy:0, th:0, om:vx0/CFG.ballR,
-    onG:true
-  };
+  const gy0=factory?supportAt(hip.x,hip.y):terrainY(hip.x);
+  ball={ x:hip.x, y:gy0-(CFG.ballR+0.03), px:hip.x, vx:vx0, vy:0, th:0, om:vx0/CFG.ballR, onG:true };
   legL.phase='idle'; legR.phase='idle';
   legL.t=0; legR.t=0;
 }
 function destroyBall(){
   ball=null;
   for(let i=0;i<pts.length;i++) pts[i].gy=ORIG_GY[i];
-  for(const leg of [legL,legR]){
-    leg.phase='idle'; leg.t=0; leg.skid=null;
-  }
+  for(const leg of [legL,legR]){ leg.phase='idle'; leg.t=0; leg.skid=null; }
 }
 function stepBall(dt){
   ball.px=ball.x;
   const R=CFG.ballR;
   const ad=Math.exp(-CFG.ballDamp*dt);
   if(ball.onG){
-    const slopeOld=terrainSlope(ball.x);
-    /* ---- 全局离地检测：任何来源给的向上冲量都自动生效 ---- */
-    const nvy=ball.vy - slopeOld*ball.vx;
-    if(nvy < -0.4){
-      ball.onG=false;
-    }else{
-      ball.vx += CFG.g*slopeOld*dt;
+    if(factory){
+      const slope=factorySlope(ball.x);
+      const belt=beltAt(ball.x);
+      if(belt>0 && ball.y<CFG.beltLayer && ball.vx<belt) ball.vx+=Math.min(CFG.beltAcc*dt, belt-ball.vx);
+      ball.vx+=CFG.g*slope*dt;
       ball.vx*=ad;
       ball.om*=Math.exp(-0.12*dt);
-      ball.vy=slopeOld*ball.vx;
       ball.x+=ball.vx*dt;
-      ball.y+=ball.vy*dt;
       ball.th+=ball.om*dt;
-      const s=ball.vx-ball.om*R;
-      const I=0.66*CFG.ballM*R*R;
-      const jtN=Math.abs(s)/(1/CFG.ballM+R*R/I);
-      const jtM=CFG.ballMu*CFG.ballM*CFG.g*dt;
-      const jt=Math.min(jtN,jtM);
-      if(s>0){ ball.vx-=jt/CFG.ballM; ball.om+=jt*R/I; }
-      else if(s<0){ ball.vx+=jt/CFG.ballM; ball.om-=jt*R/I; }
-      const dec=CFG.ballRoll*dt;
-      if(ball.vx>dec) ball.vx-=dec;
-      else if(ball.vx<-dec) ball.vx+=dec;
-      else ball.vx=0;
-      const s2=ball.vx-ball.om*R;
-      if(Math.abs(s2)<0.08) ball.om+=(ball.vx/R-ball.om)*0.25;
-      const slopeNew=terrainSlope(ball.x);
-      if(ball.y > terrainY(ball.x)-R){
-        ball.y=terrainY(ball.x)-R;
-        ball.vy=slopeNew*ball.vx;
+      const sup=supportAt(ball.x,ball.y);
+      if(sup-(ball.y+R)>0.06){
+        ball.onG=false;
+        ball.vy=ball.vx*slope;
       }else{
-        const dxm=Math.max(Math.abs(ball.vx)*dt,1e-6);
-        const kappa=(slopeNew-slopeOld)/dxm;
-        const reqAcc=kappa*ball.vx*ball.vx;
-        if(reqAcc>CFG.g*1.05){
-          ball.onG=false;
-        }else{
+        ball.y=sup-R; ball.vy=0;
+        const s=ball.vx-ball.om*R;
+        const I=0.66*CFG.ballM*R*R;
+        const jtN=Math.abs(s)/(1/CFG.ballM+R*R/I);
+        const jtM=CFG.ballMu*CFG.ballM*CFG.g*dt;
+        const jt=Math.min(jtN,jtM);
+        if(s>0){ ball.vx-=jt/CFG.ballM; ball.om+=jt*R/I; }
+        else if(s<0){ ball.vx+=jt/CFG.ballM; ball.om-=jt*R/I; }
+        const dec=CFG.ballRoll*dt;
+        if(ball.vx>dec) ball.vx-=dec; else if(ball.vx<-dec) ball.vx+=dec; else ball.vx=0;
+        const s2=ball.vx-ball.om*R;
+        if(Math.abs(s2)<0.08) ball.om+=(ball.vx/R-ball.om)*0.25;
+      }
+    }else{
+      const slopeOld=terrainSlope(ball.x);
+      const nvy=ball.vy - slopeOld*ball.vx;
+      if(nvy < -0.4){
+        ball.onG=false;
+      }else{
+        ball.vx += CFG.g*slopeOld*dt;
+        ball.vx*=ad;
+        ball.om*=Math.exp(-0.12*dt);
+        ball.vy=slopeOld*ball.vx;
+        ball.x+=ball.vx*dt;
+        ball.y+=ball.vy*dt;
+        ball.th+=ball.om*dt;
+        const s=ball.vx-ball.om*R;
+        const I=0.66*CFG.ballM*R*R;
+        const jtN=Math.abs(s)/(1/CFG.ballM+R*R/I);
+        const jtM=CFG.ballMu*CFG.ballM*CFG.g*dt;
+        const jt=Math.min(jtN,jtM);
+        if(s>0){ ball.vx-=jt/CFG.ballM; ball.om+=jt*R/I; }
+        else if(s<0){ ball.vx+=jt/CFG.ballM; ball.om-=jt*R/I; }
+        const dec=CFG.ballRoll*dt;
+        if(ball.vx>dec) ball.vx-=dec; else if(ball.vx<-dec) ball.vx+=dec; else ball.vx=0;
+        const s2=ball.vx-ball.om*R;
+        if(Math.abs(s2)<0.08) ball.om+=(ball.vx/R-ball.om)*0.25;
+        const slopeNew=terrainSlope(ball.x);
+        if(ball.y > terrainY(ball.x)-R){
           ball.y=terrainY(ball.x)-R;
           ball.vy=slopeNew*ball.vx;
+        }else{
+          const dxm=Math.max(Math.abs(ball.vx)*dt,1e-6);
+          const kappa=(slopeNew-slopeOld)/dxm;
+          const reqAcc=kappa*ball.vx*ball.vx;
+          if(reqAcc>CFG.g*1.05){ ball.onG=false; }
+          else{ ball.y=terrainY(ball.x)-R; ball.vy=slopeNew*ball.vx; }
         }
       }
     }
   }
   if(!ball.onG){
+    const pyPrev=ball.y;
     ball.vy+=CFG.g*dt;
     ball.vx*=ad;
     ball.om*=Math.exp(-0.12*dt);
     ball.x+=ball.vx*dt;
     ball.y+=ball.vy*dt;
     ball.th+=ball.om*dt;
-    const gy=terrainY(ball.x);
+    const gy=factory?supportAt(ball.x,pyPrev):terrainY(ball.x);
     if(ball.y > gy-R){
-      const slopeNew=terrainSlope(ball.x);
-      const impact=ball.vy-slopeNew*ball.vx;
-      ball.y=gy-R;
-      ball.om=ball.vx/R;
-      if(impact>2.5){
-        ball.vy=slopeNew*ball.vx - impact*CFG.ballRest;
-        sfxStep(0.9);
-        spawnDust(ball.x,gy,3);
+      /* 【修28】只有贴近支撑面（snapMax 内）才落地；
+         深陷（撞坑壁/坑底）不瞬移弹回——横向卡墙，继续坠向铁水 */
+      if(ball.y > gy-R+CFG.snapMax){
+        if(inPit(ball.px)!==inPit(ball.x)) ball.x=ball.px;
       }else{
-        ball.vy=slopeNew*ball.vx;
-        ball.onG=true;
-        if(impact>0.5){ sfxStep(0.9); spawnDust(ball.x,gy,2); }
+        const slopeNew=factory?factorySlope(ball.x):terrainSlope(ball.x);
+        const impact=ball.vy-slopeNew*ball.vx;
+        ball.y=gy-R;
+        ball.om=ball.vx/R;
+        if(impact>2.5){
+          ball.vy=slopeNew*ball.vx - impact*(factory?0.3:CFG.ballRest);
+          sfxStep(0.9);
+          spawnDust(ball.x,gy,3);
+        }else{
+          ball.vy=slopeNew*ball.vx;
+          ball.onG=true;
+          if(impact>0.5){ sfxStep(0.9); spawnDust(ball.x,gy,2); }
+        }
       }
     }
   }
 }
 function moveFootTo(f,tx,ty,w,dt){
   const k=Math.min(1,w*dt*3);
-  f.x+=(tx-f.x)*k; f.y+=(ty-f.y)*k;
-  f.px=f.x-ball.vx*dt; f.py=f.y-ball.vy*dt;
+  f.x+=(tx-f.x)*k;
+  f.y+=(ty-f.y)*k;
+  f.px=f.x-ball.vx*dt;
+  f.py=f.y-ball.vy*dt;
 }
 function legUpdateBall(leg,dt){
   const f=leg.foot;
@@ -888,9 +1077,7 @@ function stepBallBody(dt){
     p.px=p.x-bvx*dt; p.py=p.y-bvy*dt;
     p.ax=0; p.ay=0;
   };
-  setP(hip,0,-0.10,26);
-  setP(chest,0.02,-0.46,26);
-  setP(head,0.03,-0.74,26);
+  setP(hip,0,-0.10,26); setP(chest,0.02,-0.46,26); setP(head,0.03,-0.74,26);
   legUpdateBall(legL,dt);
   legUpdateBall(legR,dt);
   for(const leg of [legL,legR]){
@@ -920,12 +1107,10 @@ function skUpgrades(){
   const u1=!!SAVE.upgrades.wing1, u2=!!SAVE.upgrades.bearing2;
   return { u1,u2, top:(u1?1.1:1)*(u2?1.3:1), acc:(u2?1.1:1), down:(u1?1.2:1) };
 }
-/* 板坐标系(米) → 世界坐标。板局部 y 负方向 = 世界上方（与绘制一致） */
 function boardAnchor(lx,ly){
   const c=Math.cos(sk.th), s=Math.sin(sk.th);
   return [sk.x + lx*c - ly*s, sk.y - (lx*s + ly*c)];
 }
-/* [FIX7] 骑手全身速度对齐板速——爆炸/助推/落地后统一调用，杜绝"人车互相牵制" */
 function syncRiderToBoard(){
   if(!sk || !pts) return;
   for(const p of pts){
@@ -933,22 +1118,16 @@ function syncRiderToBoard(){
     p.py=p.y-sk.vy*CFG.dt;
   }
 }
-/* 骑手上板：把整套布娃娃摆到板面相应位置，动量继承板速 */
 function placeBodyOnBoard(){
   const put=(p,lx,ly)=>{
     const [ax,ay]=boardAnchor(lx,ly);
     p.x=ax; p.y=ay;
-    p.px=p.x-sk.vx*CFG.dt;
-    p.py=p.y-sk.vy*CFG.dt;
+    p.px=p.x-sk.vx*CFG.dt; p.py=p.y-sk.vy*CFG.dt;
     p.ax=0; p.ay=0; p.landV=0;
   };
-  put(hip,       0.00,-0.860);
-  put(chest,     0.02,-1.280);
-  put(head,      0.03,-1.620);
-  put(legL.foot,-0.26,-0.012);   /* 后脚焊死 */
-  put(legR.foot, 0.28,-0.012);   /* 前脚焊死（蹬地时是纯动画脚） */
-  put(legL.knee,-0.12,-0.440);
-  put(legR.knee, 0.16,-0.440);
+  put(hip, 0.00,-0.860); put(chest, 0.02,-1.280); put(head, 0.03,-1.620);
+  put(legL.foot,-0.26,-0.012); put(legR.foot, 0.28,-0.012);
+  put(legL.knee,-0.12,-0.440); put(legR.knee, 0.16,-0.440);
   put(legL.elbow,-0.10,-1.060); put(legL.hand,-0.06,-1.340);
   put(legR.elbow, 0.14,-1.060); put(legR.hand, 0.18,-1.340);
 }
@@ -957,30 +1136,23 @@ function initSkate(){
   try{ vx0=(chest.x-chest.px)/CFG.dt; }catch(e){}
   if(!isFinite(vx0)) vx0=0;
   vx0=Math.max(-CFG.vehEnterSpeed, Math.min(CFG.vehEnterSpeed, vx0));
-  sk={
-    x:hip.x, y:terrainY(hip.x)+skBoardCenterY(),
-    px:hip.x, vx:vx0, vy:0, th:0, thV:0,
-    onG:true
-  };
+  const gy0=factory?supportAt(hip.x,hip.y):terrainY(hip.x);
+  sk={ x:hip.x, y:gy0+skBoardCenterY(), px:hip.x, vx:vx0, vy:0, th:0, thV:0, onG:true };
   skLeg={phase:'ride',t:0,sfx:false};
   legL.phase='idle'; legR.phase='idle';
   legL.t=0; legR.t=0;
   placeBodyOnBoard();
 }
-/* [FIX2] 脱板：y 位置以板面为基准整体平移 + 落位松弛（坡上/空中不再瞬移弹射） */
 function destroySkate(){
   const sx=sk?sk.x:0, svx=sk?sk.vx:0, svy=sk?sk.vy:0;
-  /* 板面世界高度：贴地时落在脚下地面，空中时落在脚踩的板面位置 */
-  const dy = sk ? (sk.onG ? terrainY(sk.x) : sk.y+0.024) : 0;
+  const dy = sk ? (sk.onG ? (factory?supportAt(sk.x,sk.y):terrainY(sk.x)) : sk.y+0.024) : 0;
   sk=null;
   buildBody();
   const dx=sx-hip.x;
   for(const p of pts){
     p.x+=dx; p.y+=dy;
-    p.px=p.x-svx*CFG.dt;
-    p.py=p.y-svy*CFG.dt;      /* 水平+垂直动量保留 */
+    p.px=p.x-svx*CFG.dt; p.py=p.y-svy*CFG.dt;
   }
-  /* 落位松弛：坡上两脚各贴各的地形高度，不埋地、不弹射 */
   for(let i=0;i<20;i++){
     for(const c of cons) solveCon(c);
     jointDirs();
@@ -992,48 +1164,61 @@ function stepSkate(dt){
   const U=skUpgrades();
   const off=skBoardCenterY();
   if(sk.onG){
-    const slopeOld=terrainSlope(sk.x);
-    /* ---- 全局离地检测：任何来源给的向上冲量都自动生效 ---- */
-    const nvy=sk.vy - slopeOld*sk.vx;
-    if(nvy < -0.4){
-      sk.onG=false;
-    }else{
-      /* ---- 贴地：沿坡面滑行，俯仰用弹簧-阻尼（落板会晃几下） ---- */
+    if(factory){
+      const slope=factorySlope(sk.x);
       const pushPop=(skLeg.phase==='push')?-0.05:0;
-      const tgt=Math.atan(slopeOld)+pushPop;
+      const tgt=Math.atan(slope)+pushPop;
       sk.thV+=((tgt-sk.th)*CFG.skThK - sk.thV*CFG.skThD)*dt;
       sk.th+=sk.thV*dt;
+      const belt=beltAt(sk.x);
+      if(belt>0 && sk.y<CFG.beltLayer && sk.vx<belt) sk.vx+=Math.min(CFG.beltAcc*dt, belt-sk.vx);
       const c=CFG.skDrag/(U.top*U.top);
       sk.vx-=c*sk.vx*Math.abs(sk.vx)*dt;
       const dec=CFG.skRoll*dt;
-      if(sk.vx>dec) sk.vx-=dec;
-      else if(sk.vx<-dec) sk.vx+=dec;
-      else sk.vx=0;
-      sk.vx+=CFG.g*slopeOld*dt;
-      sk.vy=slopeOld*sk.vx;
+      if(sk.vx>dec) sk.vx-=dec; else if(sk.vx<-dec) sk.vx+=dec; else sk.vx=0;
+      sk.vx+=CFG.g*slope*dt;
+      sk.vy=0;
       sk.x+=sk.vx*dt;
-      sk.y+=sk.vy*dt;
-      /* ---- 新位置：贴地 or 曲率判飞 ---- */
-      const gNew=terrainY(sk.x)+off;
-      const slopeNew=terrainSlope(sk.x);
-      if(sk.y>gNew){
-        sk.y=gNew;
-        sk.vy=slopeNew*sk.vx;
+      const sup=supportAt(sk.x,sk.y);
+      if(sup-(sk.y-off)>0.06){
+        sk.onG=false;
+        sk.vy=sk.vx*slope;
+      }
+      else sk.y=sup+off;
+    }else{
+      const slopeOld=terrainSlope(sk.x);
+      if(sk.vy - slopeOld*sk.vx < -0.4){
+        sk.onG=false;
       }else{
-        const dxm=Math.max(Math.abs(sk.vx)*dt,1e-6);
-        const kappa=(slopeNew-slopeOld)/dxm;
-        const reqAcc=kappa*sk.vx*sk.vx;
-        if(reqAcc>CFG.g*1.05){
-          sk.onG=false;
-        }else{
+        const pushPop=(skLeg.phase==='push')?-0.05:0;
+        const tgt=Math.atan(slopeOld)+pushPop;
+        sk.thV+=((tgt-sk.th)*CFG.skThK - sk.thV*CFG.skThD)*dt;
+        sk.th+=sk.thV*dt;
+        const c=CFG.skDrag/(U.top*U.top);
+        sk.vx-=c*sk.vx*Math.abs(sk.vx)*dt;
+        const dec=CFG.skRoll*dt;
+        if(sk.vx>dec) sk.vx-=dec; else if(sk.vx<-dec) sk.vx+=dec; else sk.vx=0;
+        sk.vx+=CFG.g*slopeOld*dt;
+        sk.vy=slopeOld*sk.vx;
+        sk.x+=sk.vx*dt;
+        sk.y+=sk.vy*dt;
+        const gNew=terrainY(sk.x)+off;
+        const slopeNew=terrainSlope(sk.x);
+        if(sk.y>gNew){
           sk.y=gNew;
           sk.vy=slopeNew*sk.vx;
+        }else{
+          const dxm=Math.max(Math.abs(sk.vx)*dt,1e-6);
+          const kappa=(slopeNew-slopeOld)/dxm;
+          const reqAcc=kappa*sk.vx*sk.vx;
+          if(reqAcc>CFG.g*1.05){ sk.onG=false; }
+          else{ sk.y=gNew; sk.vy=slopeNew*sk.vx; }
         }
       }
     }
   }
   if(!sk.onG){
-    /* ---- [FIX3] 空中：抛物线 + 360° 自由旋转（风阻继续生效） ---- */
+    const pyPrev=sk.y;
     const c=CFG.skDrag/(U.top*U.top);
     sk.vx-=c*sk.vx*Math.abs(sk.vx)*dt;
     sk.vy+=CFG.g*dt;
@@ -1043,33 +1228,32 @@ function stepSkate(dt){
     if(sk.thV<-CFG.skSpinMax) sk.thV=-CFG.skSpinMax;
     sk.x+=sk.vx*dt;
     sk.y+=sk.vy*dt;
-    const gNew=terrainY(sk.x)+off;
+    const gNew=(factory?supportAt(sk.x,pyPrev):terrainY(sk.x))+off;
     if(sk.y>=gNew){
-      const slopeNew=terrainSlope(sk.x);
-      const impact=sk.vy-slopeNew*sk.vx;
-      sk.y=gNew;
-      /* 累计角度折回 ±π，冲击带一点随机转速 → 落板会颠一下 */
-      sk.th=((sk.th+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
-      sk.thV+=(Math.random()-0.5)*Math.min(impact,8)*0.22;
-      if(impact>3.5){
-        /* 重落：板轮回弹系数保持原值 0.22（不封顶） */
-        sk.vy=slopeNew*sk.vx-impact*0.22;
-        /* [FIX4] 骑手全身速度对齐板速——腿把冲击吃掉，躯干不带下落动量穿透落地，
-           PBD 约束不再过冲放大 → 人和板不再互相牵制弹飞 */
-        syncRiderToBoard();
-        sfxStep(1);
-        spawnDust(sk.x,terrainY(sk.x),3);
+      /* 【修28】贴近支撑面才落地；深陷（撞坑壁）不弹回——卡墙继续坠向铁水 */
+      if(sk.y >= gNew+CFG.snapMax){
+        if(inPit(sk.px)!==inPit(sk.x)) sk.x=sk.px;
       }else{
-        sk.onG=true;
-        sk.vy=slopeNew*sk.vx;
-        /* 轻落/中落：同样全身对齐板速 */
-        syncRiderToBoard();
-        if(impact>0.8){ sfxStep(0.8); spawnDust(sk.x,terrainY(sk.x),2); }
+        const slopeNew=factory?factorySlope(sk.x):terrainSlope(sk.x);
+        const impact=sk.vy-slopeNew*sk.vx;
+        sk.y=gNew;
+        sk.th=((sk.th+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+        sk.thV+=(Math.random()-0.5)*Math.min(impact,8)*0.22;
+        if(impact>3.5){
+          sk.vy=slopeNew*sk.vx-impact*0.22;
+          syncRiderToBoard();
+          sfxStep(1);
+          spawnDust(sk.x,factory?supportAt(sk.x,sk.y):terrainY(sk.x),3);
+        }else{
+          sk.onG=true;
+          sk.vy=slopeNew*sk.vx;
+          syncRiderToBoard();
+          if(impact>0.8){ sfxStep(0.8); spawnDust(sk.x,factory?supportAt(sk.x,sk.y):terrainY(sk.x),2); }
+        }
       }
     }
   }
 }
-/* ---- [FIX5] 蹬地：地面无条件发力（泡泡球式）；空中 0.3 倍力度 + 带板转体 ---- */
 function stepSkateKick(dt){
   const U=skUpgrades();
   switch(skLeg.phase){
@@ -1079,19 +1263,16 @@ function stepSkateKick(dt){
       break;
     case 'push':{
       if(sk.onG){
-        /* 地面蹬地：正常发力，踩地只是动画 */
         sk.vx += CFG.skPushA*U.acc*dt;
         if(!skLeg.sfx){
           skLeg.sfx=true;
           sfxStep(1.2);
-          spawnDust(sk.x-0.6, terrainY(sk.x-0.6), 2);
+          spawnDust(sk.x-0.6, factory?supportAt(sk.x-0.6,sk.y):terrainY(sk.x-0.6), 2);
         }
       }else{
-        /* 空中蹬地：0.3 倍力度 + 带板转体（转体保留原力度） */
         sk.vx += CFG.skPushA*U.acc*0.3*dt;
         const dir=Math.sign(sk.vx)||1;
-        if(Math.abs(sk.thV)<CFG.skSpinMax)
-          sk.thV += CFG.skSpinAir*U.acc*dt*dir;
+        if(Math.abs(sk.thV)<CFG.skSpinMax) sk.thV += CFG.skSpinAir*U.acc*dt*dir;
       }
       skLeg.t-=dt;
       if(skLeg.t<=0){ skLeg.phase='recover'; skLeg.t=CFG.skSwingT*0.8; }
@@ -1103,65 +1284,59 @@ function stepSkateKick(dt){
       break;
   }
 }
-/* ---- 骑手：真布娃娃，双脚焊死板面（蹬地周期内右脚是纯动画，泡泡球式） ---- */
 function musclesSkate(dt){
   for(const p of pts){
     p.ay+=CFG.g;
     const vx=(p.x-p.px)/dt, vy=(p.y-p.py)/dt, sp=Math.hypot(vx,vy);
-    p.ax-=CFG.dragK*sp*vx;
-    p.ay-=CFG.dragK*sp*vy;
+    p.ax-=CFG.dragK*sp*vx; p.ay-=CFG.dragK*sp*vy;
   }
   if(gameState==='ready'||gameState==='run'){
-    upright(dt);              /* 躯干肌力：人活着会自己撑住上身 */
-    legSpring(dt,0.55,true);  /* 腿部弹簧支撑（脚在板上视为触地） */
-    armDrive(dt);             /* 手臂摆动 */
+    upright(dt);
+    legSpring(dt,0.55,true);
+    armDrive(dt);
   }
 }
-/* [FIX6] 贴地蹬地期间右脚是运动学动画（不参与物理）：swing 抬脚 → push 插到身后地面 → recover 收回 */
 function stepSkateBody(dt){
-  const feet=[legR.foot,legL.foot];   /* 前=右（蹬地脚），后=左 */
+  const feet=[legR.foot,legL.foot];
   const anchors=[boardAnchor(0.28,-0.012),boardAnchor(-0.26,-0.012)];
   const kickFree = sk.onG && (skLeg.phase==='swing'||skLeg.phase==='push'||skLeg.phase==='recover');
-  /* 蹬地脚：运动学插值到目标位（像泡泡球的 moveFootTo），每轮迭代后锁回 */
   let kx=0, ky=0;
   if(kickFree){
     const f=legR.foot;
     let tx,ty;
     if(skLeg.phase==='swing'){
       tx=sk.x-0.10;
-      ty=(terrain?terrainY(tx):0)-0.34;            /* 抬脚后摆 */
+      ty=(factory?supportAt(tx,sk.y):(terrain?terrainY(tx):0))-0.34;
     }else if(skLeg.phase==='push'){
       tx=sk.x-0.62;
-      ty=(terrain?terrainY(tx):0)+f.gy;            /* 踩到身后地面（视觉） */
+      ty=(factory?supportAt(tx,sk.y):(terrain?terrainY(tx):0))+f.gy;
     }else{
-      [tx,ty]=anchors[0];                          /* 收回前脚位 */
+      [tx,ty]=anchors[0];
     }
     const k=Math.min(1, 26*dt*3);
-    f.x+=(tx-f.x)*k; f.y+=(ty-f.y)*k;
+    f.x+=(tx-f.x)*k;
+    f.y+=(ty-f.y)*k;
     kx=f.x; ky=f.y;
   }
   const weld=()=>{
     for(let i=0;i<2;i++){
       const f=feet[i];
       if(i===0 && kickFree){
-        /* 蹬地动画脚：锁在动画位，速度跟随板 */
         f.x=kx; f.y=ky;
-        f.px=f.x-sk.vx*CFG.dt;
-        f.py=f.y-sk.vy*CFG.dt;
+        f.px=f.x-sk.vx*CFG.dt; f.py=f.y-sk.vy*CFG.dt;
         f.ax=0; f.ay=0;
         continue;
       }
       const [ax,ay]=anchors[i];
       f.x=ax; f.y=ay;
-      f.px=f.x-sk.vx*CFG.dt;
-      f.py=f.y-sk.vy*CFG.dt;
+      f.px=f.x-sk.vx*CFG.dt; f.py=f.y-sk.vy*CFG.dt;
       f.ax=0; f.ay=0;
     }
   };
   weld();
   musclesSkate(dt);
   for(const p of pts){
-    if(p===legL.foot || p===legR.foot) continue;   /* 两只脚都由 weld/动画管 */
+    if(p===legL.foot || p===legR.foot) continue;
     const vx=(p.x-p.px)*CFG.damp, vy=(p.y-p.py)*CFG.damp;
     p.px=p.x; p.py=p.y;
     p.x+=vx+p.ax*dt*dt;
@@ -1172,10 +1347,10 @@ function stepSkateBody(dt){
     for(const c of cons) solveCon(c);
     jointDirs();
     for(const p of pts){
-      if(p===legL.foot || p===legR.foot) continue;  /* 动画脚不碰地 */
+      if(p===legL.foot || p===legR.foot) continue;
       collideGround(p,dt);
     }
-    weld();   /* 每轮迭代后重新锁定双脚 */
+    weld();
   }
 }
 
@@ -1185,8 +1360,7 @@ function buildHurdles(){
   hurdles=[]; hurdleIdx=0;
   if(!LEVELS[levelIndex].hurdle) return;
   const interval=9;
-  for(let x=7; x<distTarget-1.5; x+=interval)
-    hurdles.push({x, y:-0.475, ang:0, vx:0, vy:0, va:0, state:'up'});
+  for(let x=7; x<distTarget-1.5; x+=interval) hurdles.push({x, y:-0.475, ang:0, vx:0, vy:0, va:0, state:'up'});
 }
 function knockHurdle(h,ivx){
   h.state='fly';
@@ -1222,7 +1396,6 @@ function explodeMine(m){
     sk.vx += (5 + bv*0.15);
     sk.onG=false;
     sk.thV += (Math.random()<0.5?-1:1)*(4+Math.random()*4);
-    /* [FIX7] 爆炸是外力：连人带板一起走——骑手速度对齐新板速，不抽鞭子 */
     syncRiderToBoard();
   }else{
     const hv=Math.max(0,(hip.x-hip.px)/CFG.dt);
@@ -1233,7 +1406,8 @@ function explodeMine(m){
       if(fo<=0) continue;
       const vx=fo*(7+hv*0.35);
       const vy=-fo*(16+hv*0.30);
-      p.px-=vx*CFG.dt; p.py-=vy*CFG.dt;
+      p.px-=vx*CFG.dt;
+      p.py-=vy*CFG.dt;
     }
   }
   sfxBoom();
@@ -1242,7 +1416,12 @@ function explodeMine(m){
   blastHurdles(m.x,m.y);
 }
 function physStep(dt){
-  /* ---------- 泡泡球模式 ---------- */
+  if(deadState){
+    deadState.t-=dt;
+    if(deadState.t<=0) respawn();
+    return;
+  }
+  stepFactory(dt);
   if(ballOn()){
     stepBall(dt);
     stepBallBody(dt);
@@ -1253,7 +1432,7 @@ function physStep(dt){
       for(let i=mines.length-1;i>=0;i--){
         const m=mines[i];
         const s0=Math.min(ball.x,ball.px)-0.5, s1=Math.max(ball.x,ball.px)+0.5;
-        if(m.x>s0 && m.x<s1 && ball.y>terrainY(m.x)-(CFG.ballR+0.35)){
+        if(m.x>s0 && m.x<s1 && ball.y>m.y-(CFG.ballR+0.35)){
           explodeMine(m);
           mines.splice(i,1);
         }
@@ -1261,12 +1440,12 @@ function physStep(dt){
       if(bodyCenterX()>=distTarget) doFinish();
     }
     if(!isFinite(ball.x)||!isFinite(ball.y)){
-      ball.x=chest.x; ball.y=terrainY(chest.x)-(CFG.ballR+0.05);
+      ball.x=chest.x;
+      ball.y=(factory?supportAt(chest.x,chest.y):terrainY(chest.x))-(CFG.ballR+0.05);
       ball.px=ball.x; ball.vx=0; ball.vy=0; ball.om=0; ball.th=0; ball.onG=true;
     }
     return;
   }
-  /* ---------- 滑板模式 ---------- */
   if(skateOn()){
     stepSkate(dt);
     stepSkateKick(dt);
@@ -1295,7 +1474,7 @@ function physStep(dt){
       for(let i=mines.length-1;i>=0;i--){
         const m=mines[i];
         const s0=Math.min(sk.x,sk.px)-0.5, s1=Math.max(sk.x,sk.px)+0.5;
-        if(m.x>s0 && m.x<s1 && sk.y>terrainY(m.x)+skBoardCenterY()-0.5){
+        if(m.x>s0 && m.x<s1 && sk.y>m.y+skBoardCenterY()-0.5){
           explodeMine(m);
           mines.splice(i,1);
         }
@@ -1304,7 +1483,7 @@ function physStep(dt){
     }
     if(!isFinite(sk.x)||!isFinite(sk.y)){
       sk.x=isFinite(chest.x)?chest.x:0;
-      sk.y=terrainY(sk.x)+skBoardCenterY();
+      sk.y=(factory?supportAt(sk.x,sk.y):terrainY(sk.x))+skBoardCenterY();
       sk.px=sk.x; sk.vx=0; sk.vy=0; sk.th=0; sk.thV=0;
     }
     let bad=false;
@@ -1327,8 +1506,13 @@ function physStep(dt){
     for(const p of pts) collideGround(p,dt);
   }
   for(const p of pts){
-    const gy=(terrain?terrainY(p.x):0)+p.gy;
+    const gy=(factory?supportAt(p.x,p.py):(terrain?terrainY(p.x):0))+p.gy;
     if(p.y > gy){
+      /* 【修28】深陷（撞坑壁）不钳回地表——横向卡墙（x 退回坑内），继续坠向铁水 */
+      if(p.y > gy+CFG.snapMax){
+        if(inPit(p.px)!==inPit(p.x)) p.x=p.px;
+        continue;
+      }
       p.y = gy;
       if(p.py > gy) p.py = gy;
     }
@@ -1341,13 +1525,11 @@ function physStep(dt){
       pts[i].px=ghost[i][0]; pts[i].py=ghost[i][1];
     }
   }else{
-    for(let i=0;i<pts.length;i++){
-      ghost[i][0]=pts[i].x; ghost[i][1]=pts[i].y;
-    }
+    for(let i=0;i<pts.length;i++){ ghost[i][0]=pts[i].x; ghost[i][1]=pts[i].y; }
   }
   for(const p of pts){
     if(p.landV>1.0){
-      spawnDust(p.x, terrainY(p.x)-0.01, Math.min(p.landV,7));
+      spawnDust(p.x, (factory?supportAt(p.x,p.y):terrainY(p.x))+p.gy-0.01, Math.min(p.landV,7));
       if(p===legL.foot||p===legR.foot) sfxStep(0.6+Math.min(p.landV*0.1,0.5));
       p.landV=0;
     }
@@ -1382,9 +1564,12 @@ function physStep(dt){
       let hit=false;
       for(const p of pts){
         const x0=Math.min(p.x,p.px)-0.3, x1=Math.max(p.x,p.px)+0.3;
-        if(m.x>x0 && m.x<x1 && p.y>terrainY(m.x)-0.45){ hit=true; break; }
+        if(m.x>x0 && m.x<x1 && p.y>m.y-0.45){ hit=true; break; }
       }
-      if(hit){ explodeMine(m); mines.splice(i,1); }
+      if(hit){
+        explodeMine(m);
+        mines.splice(i,1);
+      }
     }
   }
   if(gameState!=='done'){
@@ -1418,24 +1603,27 @@ function ballHitHurdles(){
 let dust=[], skids=[], booms=[], mines=[];
 function rnd(a,b){ return a+Math.random()*(b-a); }
 function spawnDust(x,y,pow){
-  if(terrain && y===0) y=terrainY(x);
+  if(!factory && terrain && y===0) y=terrainY(x);
   const n=3+Math.min(pow|0,8);
-  for(let i=0;i<n;i++)
-    dust.push({x:x+rnd(-.06,.06), y:y-rnd(0,.05), vx:rnd(-1,1)*.5-pow*.1, vy:-rnd(.3,1)*pow*.28, life:rnd(.35,.85), max:.85, r:rnd(.018,.05)});
+  for(let i=0;i<n;i++) dust.push({x:x+rnd(-.06,.06), y:y-rnd(0,.05), vx:rnd(-1,1)*.5-pow*.1, vy:-rnd(.3,1)*pow*.28, life:rnd(.35,.85), max:.85, r:rnd(.018,.05)});
 }
 function skidOn(leg){
   const f=leg.foot;
   if(!leg.skid){
-    leg.skid={x1:f.x,x2:f.x,life:1.8};
+    leg.skid={x1:f.x,x2:f.x,y:f.y,life:1.8};
     skids.push(leg.skid);
   }
   leg.skid.x2=f.x;
+  leg.skid.y=f.y;
 }
 function skidOff(leg){ leg.skid=null; }
 function updateFX(dt){
   for(const d of dust){
-    d.vy+=3*dt; d.x+=d.vx*dt; d.y+=d.vy*dt;
-    if(d.y>terrainY(d.x)) d.y=terrainY(d.x);
+    d.vy+=3*dt;
+    d.x+=d.vx*dt;
+    d.y+=d.vy*dt;
+    const gg=factory?supportAt(d.x,d.y):(terrain?terrainY(d.x):0);
+    if(d.y>gg) d.y=gg;
     d.life-=dt;
   }
   dust=dust.filter(d=>d.life>0);
@@ -1445,15 +1633,14 @@ function updateFX(dt){
   booms=booms.filter(b=>b.t<0.5);
   for(const h of hurdles){
     if(h.state!=='fly') continue;
-    h.vy+=9.8*dt; h.x+=h.vx*dt; h.y+=h.vy*dt; h.ang+=h.va*dt;
+    h.vy+=9.8*dt;
+    h.x+=h.vx*dt;
+    h.y+=h.vy*dt;
+    h.ang+=h.va*dt;
     if(h.y>terrainY(h.x)-0.18){
       h.y=terrainY(h.x)-0.18;
-      if(Math.abs(h.vy)>0.8){
-        h.vy*=-0.32; h.vx*=0.72; h.va*=0.6;
-      } else{
-        h.state='down'; h.vx=0; h.vy=0; h.va=0;
-        h.ang=Math.round(h.ang/(Math.PI/2))*(Math.PI/2);
-      }
+      if(Math.abs(h.vy)>0.8){ h.vy*=-0.32; h.vx*=0.72; h.va*=0.6; }
+      else{ h.state='down'; h.vx=0; h.vy=0; h.va=0; h.ang=Math.round(h.ang/(Math.PI/2))*(Math.PI/2); }
     }
   }
 }
@@ -1472,7 +1659,8 @@ function levelMult(i){
   const lv=LEVELS[i];
   let m = 1 + CFG.multStep * lv.idx;
   if(lv.hurdle) m *= CFG.hurdleMult;
-  if(lv.hills)  m *= CFG.hillMult;
+  if(lv.hills) m *= CFG.hillMult;
+  if(lv.factory) m *= CFG.facMult;
   return m;
 }
 function computeReward(i, t){
@@ -1494,34 +1682,35 @@ function doFinish(){
   const rw = computeReward(levelIndex, finalT);
   SAVE.gold += rw.total;
   const lvCur = LEVELS[levelIndex];
+  const lim=dist*(lvCur.factory?CFG.facLim:0.1);
   const unlockNames=[];
   if(lvCur.idx===IDX_3KM){
     if(unlockLevel(levelIndex+1)) unlockNames.push(LEVELS[levelIndex+1].name);
     const nextStart=(lvCur.ch+1)*LEVEL_DIST.length;
-    if(nextStart<LEVELS.length && unlockLevel(nextStart))
-      unlockNames.push(CHAPTERS[lvCur.ch+1].name+' · '+LEVELS[nextStart].name);
+    if(nextStart<LEVELS.length && unlockLevel(nextStart)) unlockNames.push(CHAPTERS[lvCur.ch+1].name+' · '+LEVELS[nextStart].name);
   }
   const ni = levelIndex+1;
-  if(ni<LEVELS.length && finalT<=dist*0.1 && unlockLevel(ni)){
+  if(ni<LEVELS.length && finalT<=lim && unlockLevel(ni)){
     unlockNames.push((LEVELS[ni].ch!==LEVELS[levelIndex].ch ? CHAPTERS[LEVELS[ni].ch].name+' · ' : '')+LEVELS[ni].name);
   }
   saveSave();
-  renderGear(); renderBest(); updateGoldUI();
+  renderGear();
+  renderBest();
+  updateGoldUI();
   const bestT = SAVE.bests[key];
-  const verdict = ballOn() ? '泡泡球模式 · 一路翻滚'
-                : skateOn() ? '滑板模式 · 人板一体'
-                : (lvCur.hills?'人类模式 · 翻山越岭':'人类模式');
-  const multTxt = rw.mult.toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
-  const extraTag = lvCur.hurdle?'（含跨栏 ×'+CFG.hurdleMult+'）':(lvCur.hills?'（含山丘 ×'+CFG.hillMult+'）':'');
-  $('ovbox').innerHTML =
-    `<div class="ovlab">FINISH · ${dist} M</div>
-     <div class="ovnum">${finalT.toFixed(2)}<i> s</i></div>
-     ${newBest?'<div class="ovnew">新纪录</div>':`<div class="ovsub">最佳 ${bestT.toFixed(2)} s</div>`}
-     <div class="ovgold">+${rw.total} 💰<span>保底 ${dist}×${multTxt}＝${rw.base} ＋ 时间奖励 ${rw.bonus}${extraTag}</span></div>
-     ${unlockNames.length?`<div class="ovunlock">🔓 解锁 ${unlockNames.join(' · ')}</div>`:''}
-     <div class="ovsub">${verdict}</div>
-     <button class="contbtn" id="btnCont">继 续</button>
-     <div class="ovhint">按 R 再跑一次</div>`;
+  const verdict = ballOn() ? '泡泡球模式 · 一路翻滚' : skateOn() ? '滑板模式 · 人板一体' : (lvCur.hills?'人类模式 · 翻山越岭':lvCur.factory?'人类模式 · 工厂求生':'人类模式');
+  const multTxt = rw.mult.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
+  const extraTag = lvCur.hurdle?'（含跨栏 ×'+CFG.hurdleMult+'）':(lvCur.hills?'（含山丘 ×'+CFG.hillMult+'）':lvCur.factory?'（含工厂 ×'+CFG.facMult+'）':'');
+  const limTxt = lvCur.factory?('限时 '+dist*CFG.facLim+' s · '+(finalT<=lim?'✔ 达标':'✖ 超时（下一关需达标才解锁）')):'';
+  $('ovbox').innerHTML = `<div class="ovlab">FINISH · ${dist} M</div>
+  <div class="ovnum">${finalT.toFixed(2)}<i> s</i></div>
+  ${newBest?'<div class="ovnew">新纪录</div>':`<div class="ovsub">最佳 ${bestT.toFixed(2)} s</div>`}
+  <div class="ovgold">+${rw.total} 💰<span>保底 ${dist}×${multTxt}＝${rw.base} ＋ 时间奖励 ${rw.bonus}${extraTag}</span></div>
+  ${unlockNames.length?`<div class="ovunlock">🔓 解锁 ${unlockNames.join(' · ')}</div>`:''}
+  <div class="ovsub">${verdict}</div>
+  ${limTxt?`<div class="ovsub">${limTxt}</div>`:''}
+  <button class="contbtn" id="btnCont">继 续</button>
+  <div class="ovhint">按 R 再跑一次</div>`;
   $('overlay').style.display='flex';
   const bc = document.getElementById('btnCont');
   if(bc) bc.addEventListener('click', ()=>{ reset(); });
@@ -1531,10 +1720,12 @@ function reset(){
   gameState='ready';
   runT=0; finalT=0; newBest=false;
   timingStarted=false;
+  deadState=null; checkpointX=0;
   releaseAllInput();
   capOff('a'); capOff('d');
   camYOff=0;
   buildTerrain();
+  buildFactory();
   buildBody();
   dust=[]; skids=[]; booms=[]; mines=[];
   buildHurdles();
@@ -1543,41 +1734,36 @@ function reset(){
   const rd=$('ready');
   const lv=LEVELS[levelIndex];
   rd.textContent = lv.hurdle ? '按 A / D 起跑 · 栏可以直接撞飞'
-                 : lv.hills  ? '按 A / D 起跑 · 注意坡度'
-                 : '按 A / D 起跑';
+    : lv.hills ? '按 A / D 起跑 · 注意坡度'
+    : lv.factory ? '按 A / D 起跑 · 掉坑碰到铁水=死 · 跳过去'
+    : '按 A / D 起跑';
   rd.style.display='';
   $('keywrap').classList.add('teach');
-  if(SAVE.vehicles.bubble && SAVE.vehicleOn.bubble){
-    sk=null; initBall();
-  } else if(SAVE.vehicles.skate && SAVE.vehicleOn.skate){
-    ball=null; initSkate();
-  } else {
-    ball=null; sk=null;
-  }
+  if(SAVE.vehicles.bubble && SAVE.vehicleOn.bubble){ sk=null; initBall(); }
+  else if(SAVE.vehicles.skate && SAVE.vehicleOn.skate){ ball=null; initSkate(); }
+  else { ball=null; sk=null; }
 }
 
 /* ============ 输入 ============ */
 function doKey(k){
   initAudio();
+  if(deadState) return;
   if(gameState==='done') return;
   if(skateOn()){
-    if(skLeg.phase==='ride'){
-      skLeg.phase='swing'; skLeg.t=CFG.skSwingT;
-    }
+    if(skLeg.phase==='ride'){ skLeg.phase='swing'; skLeg.t=CFG.skSwingT; }
     if(gameState==='ready') startRun();
     return;
   }
   if(ballOn()){
     const leg=k==='a'?legL:legR;
-    if(leg.phase==='idle'){
-      leg.phase='swing'; leg.t=CFG.swingT;
-    }
+    if(leg.phase==='idle'){ leg.phase='swing'; leg.t=CFG.swingT; }
     if(gameState==='ready') startRun();
     return;
   }
   const leg=k==='a'?legL:legR;
   if(leg.phase!=='swing'||leg.t<CFG.swingT*0.45){
-    leg.phase='swing'; leg.t=CFG.swingT;
+    leg.phase='swing';
+    leg.t=CFG.swingT;
     skidOff(leg);
   }
   if(gameState==='ready') startRun();
@@ -1585,16 +1771,14 @@ function doKey(k){
 const capA=$('keyA'), capD=$('keyD');
 function capOn(k){ (k==='a'?capA:capD).classList.add('on'); }
 function capOff(k){ (k==='a'?capA:capD).classList.remove('on'); }
-
-/* ---- 多键/多指输入系统 ---- */
-const heldKeys  = new Set();
+const heldKeys = new Set();
 const ptrKeyMap = new Map();
 const keyIsDown = {a:false, d:false};
-
 function syncKeys(){
   let pa=false, pd=false;
   for(const v of ptrKeyMap.values()){
-    if(v==='a') pa=true; else if(v==='d') pd=true;
+    if(v==='a') pa=true;
+    else if(v==='d') pd=true;
   }
   const aNow = heldKeys.has('a') || pa;
   const dNow = heldKeys.has('d') || pd;
@@ -1612,21 +1796,15 @@ function releaseAllInput(){
   ptrKeyMap.clear();
   keyIsDown.a=false; keyIsDown.d=false;
 }
-
 setInterval(()=>{
   if(modalOpen) return;
   if(keyIsDown.a) doKey('a');
   if(keyIsDown.d) doKey('d');
 }, 55);
-
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(k==='r'&&!e.repeat){ reset(); return; }
-  if(k==='m'&&!e.repeat){
-    muted=!muted;
-    $('corner').textContent=muted?'R 重来 · M 已静音':'R 重来 · M 声音';
-    return;
-  }
+  if(k==='m'&&!e.repeat){ muted=!muted; $('corner').textContent=muted?'R 重来 · M 已静音':'R 重来 · M 声音'; return; }
   if(k==='escape'&&!e.repeat){ closeModal(); return; }
   if(modalOpen) return;
   if(k==='1'&&!e.repeat){ useItem('bomb'); return; }
@@ -1637,10 +1815,7 @@ addEventListener('keydown',e=>{
   if(leg){
     e.preventDefault();
     if(gameState==='done') return;
-    if(!heldKeys.has(leg)){
-      heldKeys.add(leg);
-      syncKeys();
-    }
+    if(!heldKeys.has(leg)){ heldKeys.add(leg); syncKeys(); }
   }
 });
 addEventListener('keyup',e=>{
@@ -1654,7 +1829,6 @@ addEventListener('blur',()=>{
   releaseAllInput();
   capOff('a'); capOff('d');
 });
-
 function bindCap(el, key){
   el.addEventListener('pointerdown',e=>{
     e.stopPropagation(); e.preventDefault();
@@ -1672,9 +1846,7 @@ function bindCap(el, key){
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', up);
 }
-bindCap(capA,'a');
-bindCap(capD,'d');
-
+bindCap(capA,'a'); bindCap(capD,'d');
 document.addEventListener('pointerdown',e=>{
   if(e.target.closest('.keycap,.itemball,.ibtn,button,#modal,#overlay')) return;
   const k = e.clientX < W/2 ? 'a' : 'd';
@@ -1692,11 +1864,13 @@ document.addEventListener('pointercancel', releasePtr);
 
 /* ============ 道具 & 载具 ============ */
 function useItem(type){
+  if(deadState) return;
   if(gameState!=='run') return;
   if((SAVE.items[type]|0)<=0){ sfxDeny(); return; }
   SAVE.items[type]--;
   saveSave();
-  renderGear(); updateGoldUI();
+  renderGear();
+  updateGoldUI();
   if(type === 'bomb'){
     const ex=(ballOn()?ball.x:(skateOn()?sk.x:hip.x))-0.55;
     const ey=(ballOn()?ball.y+0.2:(skateOn()?sk.y+0.2:hip.y+0.15));
@@ -1710,7 +1884,6 @@ function useItem(type){
       sk.vy -= 3.5;
       sk.onG=false;
       sk.thV += (Math.random()<0.5?-1:1)*5;
-      /* [FIX7] 助推也是外力：骑手速度对齐新板速，焊点不抽鞭子 */
       syncRiderToBoard();
     }else{
       const hv=Math.max(0,(chest.x-chest.px)/CFG.dt);
@@ -1730,7 +1903,8 @@ function useItem(type){
     blastHurdles(ex,ey);
   }else if(type === 'mine'){
     const mx=(ballOn()?ball.x:(skateOn()?sk.x:hip.x))+0.9;
-    mines.push({x:mx, y:terrainY(mx)});
+    const my=factory?supportAt(mx,(ballOn()?ball.y:(skateOn()?sk.y:hip.y))):terrainY(mx);
+    mines.push({x:mx, y:my});
     sfxBuy();
   }
 }
@@ -1751,6 +1925,7 @@ function showTip(msg){
   tipTimer=setTimeout(()=>t.classList.remove('show'),1400);
 }
 function toggleVehicle(k){
+  if(deadState) return;
   if(!SAVE.vehicles[k]){ sfxDeny(); openShop(); return; }
   if(!SAVE.vehicleOn[k] && !canEnterVehicleNow()){
     sfxDeny();
@@ -1762,18 +1937,15 @@ function toggleVehicle(k){
       if(kk!==k && SAVE.vehicleOn[kk]){
         SAVE.vehicleOn[kk]=false;
         if(kk==='bubble') destroyBall();
-        if(kk==='skate')  destroySkate();
+        if(kk==='skate') destroySkate();
       }
     }
   }
   SAVE.vehicleOn[k]=!SAVE.vehicleOn[k];
   saveSave();
   renderGear();
-  if(k==='bubble'){
-    if(SAVE.vehicleOn[k]) initBall(); else destroyBall();
-  } else if(k==='skate'){
-    if(SAVE.vehicleOn[k]) initSkate(); else destroySkate();
-  }
+  if(k==='bubble'){ if(SAVE.vehicleOn[k]) initBall(); else destroyBall(); }
+  else if(k==='skate'){ if(SAVE.vehicleOn[k]) initSkate(); else destroySkate(); }
 }
 function buyVehicle(k){
   const v=VEHICLES[k];
@@ -1781,25 +1953,17 @@ function buyVehicle(k){
   if(SAVE.gold < v.price){ sfxDeny(); return false; }
   SAVE.gold-=v.price;
   SAVE.vehicles[k]=true;
-  saveSave();
-  renderGear(); updateGoldUI();
-  sfxBuy();
+  saveSave(); renderGear(); updateGoldUI(); sfxBuy();
   return true;
 }
 function buyUpgrade(k){
   const u=UPGRADES[k];
   if(!u || SAVE.upgrades[k]) return false;
-  if(u.req && !SAVE.upgrades[u.req]){
-    sfxDeny();
-    showTip('需要先安装「'+UPGRADES[u.req].name+'」');
-    return false;
-  }
+  if(u.req && !SAVE.upgrades[u.req]){ sfxDeny(); showTip('需要先安装「'+UPGRADES[u.req].name+'」'); return false; }
   if(SAVE.gold < u.price){ sfxDeny(); return false; }
   SAVE.gold-=u.price;
   SAVE.upgrades[k]=true;
-  saveSave();
-  renderGear(); updateGoldUI();
-  sfxBuy();
+  saveSave(); renderGear(); updateGoldUI(); sfxBuy();
   return true;
 }
 
@@ -1814,18 +1978,14 @@ function closeModal(){
   $('modal').style.display='none';
   modalOpen=false;
 }
-$('modal').addEventListener('pointerdown',e=>{
-  if(e.target===$('modal')) closeModal();
-});
+$('modal').addEventListener('pointerdown',e=>{ if(e.target===$('modal')) closeModal(); });
 function buyItem(k){
   const it = ITEMS[k];
   if(!it) return false;
   if(SAVE.gold < it.price){ sfxDeny(); return false; }
   SAVE.gold -= it.price;
   SAVE.items[k] = (SAVE.items[k]|0) + 1;
-  saveSave();
-  renderGear(); updateGoldUI();
-  sfxBuy();
+  saveSave(); renderGear(); updateGoldUI(); sfxBuy();
   return true;
 }
 function openShop(){
@@ -1908,9 +2068,10 @@ function openLevels(){
         const cur = i===levelIndex;
         const b = SAVE.bests['L'+i];
         const g = Math.floor(lv.dist*levelMult(i));
+        const limTxt = lv.factory?` · 限时 ${lv.dist*CFG.facLim}s`:'';
         h += `<button class="lvbtn${cur?' cur':''}${locked?' lock':''}" data-i="${i}"${locked?' disabled':''}>
           <span>${locked?'🔒 ':''}${lv.name}</span>
-          <small>${locked?'未解锁':(b?b.toFixed(2)+' s':'—')+' · 保底 '+g+'💰'}</small>
+          <small>${locked?'未解锁':(b?b.toFixed(2)+' s':'—')+' · 保底 '+g+'💰'+limTxt}</small>
         </button>`;
       });
       h += '</div>';
@@ -1976,9 +2137,7 @@ function renderBest(){
   const lv=LEVELS[levelIndex];
   $('lvname').textContent = CHAPTERS[lv.ch].name+' · '+lv.name+' DASH';
 }
-function updateGoldUI(){
-  $('goldNum').textContent = SAVE.gold;
-}
+function updateGoldUI(){ $('goldNum').textContent = SAVE.gold; }
 function setLevel(i){
   levelIndex = Math.max(0, Math.min(LEVELS.length-1, i));
   distTarget = LEVELS[levelIndex].dist;
@@ -1987,14 +2146,8 @@ function setLevel(i){
   renderBest();
   reset();
 }
-$('btnShop').addEventListener('pointerdown', e=>{
-  e.stopPropagation(); e.preventDefault();
-  openShop();
-});
-$('btnLevel').addEventListener('pointerdown', e=>{
-  e.stopPropagation(); e.preventDefault();
-  openLevels();
-});
+$('btnShop').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openShop(); });
+$('btnLevel').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openLevels(); });
 
 /* ============ 渲染 ============ */
 const INK='#17150F', ACC='#E8490F', TRACK='#E7DFCB';
@@ -2008,11 +2161,9 @@ function seg(a,b,w,c){
   ctx.lineTo(X(b.x),Y(b.y-lift));
   ctx.stroke();
 }
-function hash(n){
-  const x=Math.sin(n*127.1)*43758.5453;
-  return x-Math.floor(x);
-}
+function hash(n){ const x=Math.sin(n*127.1)*43758.5453; return x-Math.floor(x); }
 function drawParallax(){
+  const gp=(terrain||factory)?Y(0):groundPx;
   for(const L of [{p:.22,a:.06},{p:.5,a:.1}]){
     const sp=6, halfL=(W*0.34)/S, halfR=(W*0.66)/S;
     const i0=Math.floor((camX*L.p-halfR)/sp)-1, i1=Math.ceil((camX*L.p+halfL)/sp)+1;
@@ -2022,20 +2173,20 @@ function drawParallax(){
       ctx.strokeStyle=`rgba(23,21,15,${L.a})`;
       ctx.lineWidth=Math.max(1,S*0.012);
       ctx.beginPath();
-      ctx.moveTo(sx,groundPx);
-      ctx.lineTo(sx,groundPx-h*S);
+      ctx.moveTo(sx,gp);
+      ctx.lineTo(sx,gp-h*S);
       ctx.stroke();
       if(hash(i+9)>0.8){
         ctx.strokeStyle=`rgba(23,21,15,${L.a*1.5})`;
         ctx.beginPath();
-        ctx.moveTo(sx,groundPx-h*S);
-        ctx.lineTo(sx,groundPx-(h+0.35)*S);
+        ctx.moveTo(sx,gp-h*S);
+        ctx.lineTo(sx,gp-(h+0.35)*S);
         ctx.stroke();
         ctx.fillStyle=`rgba(232,73,15,${L.a*4})`;
         ctx.beginPath();
-        ctx.moveTo(sx,groundPx-(h+0.35)*S);
-        ctx.lineTo(sx+0.18*S,groundPx-(h+0.28)*S);
-        ctx.lineTo(sx,groundPx-(h+0.21)*S);
+        ctx.moveTo(sx,gp-(h+0.35)*S);
+        ctx.lineTo(sx+0.18*S,gp-(h+0.28)*S);
+        ctx.lineTo(sx,gp-(h+0.21)*S);
         ctx.closePath();
         ctx.fill();
       }
@@ -2044,7 +2195,7 @@ function drawParallax(){
 }
 function drawTrack(){
   if(terrain){ drawTrackHills(); return; }
-  const gy=groundPx;
+  const gy=factory?Y(0):groundPx;
   ctx.fillStyle=TRACK;
   ctx.fillRect(0,gy,W,H-gy);
   ctx.fillStyle='rgba(23,21,15,.06)';
@@ -2064,7 +2215,8 @@ function drawTrack(){
     ctx.lineTo(sx,gy+len*S);
     ctx.stroke();
   }
-  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
   let lblStep = 10;
   if(distTarget > 200 && distTarget <= 1000) lblStep = 50;
   else if(distTarget > 1000 && distTarget <= 3000) lblStep = 200;
@@ -2079,8 +2231,10 @@ function drawTrack(){
     ctx.lineTo(sx,gy-0.5*S);
     ctx.stroke();
     const bw=0.46*S, bh=0.3*S, by=gy-0.5*S-bh*0.72;
-    if(fin){ ctx.fillStyle=ACC; ctx.fillRect(sx-bw/2,by,bw,bh); }
-    else{
+    if(fin){
+      ctx.fillStyle=ACC;
+      ctx.fillRect(sx-bw/2,by,bw,bh);
+    }else{
       ctx.fillStyle='rgba(242,237,227,.85)';
       ctx.fillRect(sx-bw/2,by,bw,bh);
       ctx.strokeRect(sx-bw/2,by,bw,bh);
@@ -2111,11 +2265,10 @@ function drawTrack(){
   const f1=X(distTarget);
   if(f1>-80&&f1<W+80){
     const cs=0.085*S, rows=2, cols=6;
-    for(let r=0;r<rows;r++)
-      for(let c=0;c<cols;c++){
-        ctx.fillStyle=((r+c)%2===0)?INK:'#FBF8F1';
-        ctx.fillRect(f1-cs*cols/2+c*cs, gy+0.03*S+r*cs*0.66, cs, cs*0.66);
-      }
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+      ctx.fillStyle=((r+c)%2===0)?INK:'#FBF8F1';
+      ctx.fillRect(f1-cs*cols/2+c*cs, gy+0.03*S+r*cs*0.66, cs, cs*0.66);
+    }
     ctx.strokeStyle=INK;
     ctx.lineWidth=Math.max(1.5,S*0.02);
     ctx.beginPath();
@@ -2172,7 +2325,8 @@ function drawTrackHills(){
     ctx.lineTo(sx,sy+len*S);
     ctx.stroke();
   }
-  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
   let lblStep = 10;
   if(distTarget > 200 && distTarget <= 1000) lblStep = 50;
   else if(distTarget > 1000 && distTarget <= 3000) lblStep = 200;
@@ -2186,8 +2340,10 @@ function drawTrackHills(){
     ctx.lineTo(sx,sy-0.5*S);
     ctx.stroke();
     const bw=0.46*S, bh=0.3*S, by=sy-0.5*S-bh*0.72;
-    if(fin){ ctx.fillStyle=ACC; ctx.fillRect(sx-bw/2,by,bw,bh); }
-    else{
+    if(fin){
+      ctx.fillStyle=ACC;
+      ctx.fillRect(sx-bw/2,by,bw,bh);
+    }else{
       ctx.fillStyle='rgba(242,237,227,.85)';
       ctx.fillRect(sx-bw/2,by,bw,bh);
       ctx.strokeRect(sx-bw/2,by,bw,bh);
@@ -2218,11 +2374,10 @@ function drawTrackHills(){
   const f1=X(distTarget), syf=Y(terrainY(distTarget));
   if(f1>-80&&f1<W+80){
     const cs=0.085*S, rows=2, cols=6;
-    for(let r=0;r<rows;r++)
-      for(let c=0;c<cols;c++){
-        ctx.fillStyle=((r+c)%2===0)?INK:'#FBF8F1';
-        ctx.fillRect(f1-cs*cols/2+c*cs, syf+0.03*S+r*cs*0.66, cs, cs*0.66);
-      }
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+      ctx.fillStyle=((r+c)%2===0)?INK:'#FBF8F1';
+      ctx.fillRect(f1-cs*cols/2+c*cs, syf+0.03*S+r*cs*0.66, cs, cs*0.66);
+    }
     ctx.strokeStyle=INK;
     ctx.lineWidth=Math.max(1.5,S*0.02);
     ctx.beginPath();
@@ -2241,12 +2396,181 @@ function drawTrackHills(){
     ctx.fillText('FINISH · '+LEVELS[levelIndex].name, f1, syf+0.44*S);
   }
 }
+
+/* ---------- 工厂绘制 ---------- */
+function drawFactory(){
+  const gy0=Y(0);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const p of factory.plats){
+    const sx0=X(p.x0), sx1=X(p.x1);
+    if(sx1<-80||sx0>W+80) continue;
+    const sy=Y(-CFG.facTop);
+    ctx.fillStyle=TRACK;
+    ctx.fillRect(sx0,sy,sx1-sx0,0.22*S);
+    ctx.strokeStyle=INK; ctx.lineWidth=3;
+    ctx.strokeRect(sx0,sy,sx1-sx0,0.22*S);
+    const n=Math.max(2,Math.round((p.x1-p.x0)/6));
+    ctx.strokeStyle='rgba(23,21,15,.75)';
+    ctx.lineWidth=Math.max(2,S*0.03);
+    for(let i=0;i<=n;i++){
+      const sx=X(p.x0+(p.x1-p.x0)*i/n);
+      ctx.beginPath(); ctx.moveTo(sx,sy+0.22*S); ctx.lineTo(sx,gy0); ctx.stroke();
+    }
+  }
+  for(const c of factory.conveyors){
+    const sx0=X(c.x0), sx1=X(c.x1);
+    if(sx1<-60||sx0>W+60) continue;
+    const bh=0.16*S, by=Y(-CFG.facTop);
+    ctx.fillStyle='#3A372F';
+    ctx.fillRect(sx0,by,sx1-sx0,bh);
+    ctx.strokeStyle=INK; ctx.lineWidth=2;
+    ctx.strokeRect(sx0,by,sx1-sx0,bh);
+    ctx.fillStyle=INK;
+    for(const wx of [c.x0,c.x1]){
+      ctx.beginPath(); ctx.arc(X(wx),by+bh*0.5,0.09*S,0,7); ctx.fill();
+    }
+    const m0w=c.x0+0.35, avail=c.x1-c.x0-0.7;
+    if(avail>0.2){
+      const sp=1.2, ph=(factory.anim*CFG.facBeltV)%sp;
+      ctx.strokeStyle=ACC; ctx.lineWidth=Math.max(2,S*0.02);
+      for(let wxx=ph; wxx<avail; wxx+=sp){
+        const sx=X(m0w+wxx), yy=by+bh*0.5;
+        ctx.beginPath();
+        ctx.moveTo(sx-0.13*S,yy-0.05*S);
+        ctx.lineTo(sx,yy);
+        ctx.lineTo(sx-0.13*S,yy+0.05*S);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle='rgba(23,21,15,.55)';
+    ctx.font=`500 ${Math.max(8,S*0.08)}px 'IBM Plex Mono',monospace`;
+    ctx.fillText('二层加速带 → 25 m/s',(sx0+sx1)/2,by-0.14*S);
+  }
+  for(const r of factory.ramps){
+    const sx0=X(r.x0), sx1=X(r.x1);
+    if(sx1<-60||sx0>W+60) continue;
+    ctx.fillStyle='#B8AE9C';
+    ctx.beginPath();
+    ctx.moveTo(sx0,gy0);
+    ctx.lineTo(sx1,gy0);
+    ctx.lineTo(sx1,Y(rampH(r.x1)));
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle=INK; ctx.lineWidth=3;
+    ctx.stroke();
+    ctx.fillStyle='rgba(23,21,15,.55)';
+    ctx.font=`500 ${Math.max(8,S*0.07)}px 'IBM Plex Mono',monospace`;
+    ctx.fillText('10° 起跳坡',(sx0+sx1)/2,Y(rampH(r.x1)/2)-0.15*S);
+  }
+  for(const p of factory.pits){
+    const sx0=X(p.x0), sx1=X(p.x1);
+    if(sx1<-80||sx0>W+80) continue;
+    const bot=Y(CFG.pitDepth);
+    const liq=Y(CFG.lavaY);   /* 铁水液面 = CFG.lavaY，与死亡判定同源 */
+    ctx.fillStyle='#D8D0BE';
+    ctx.fillRect(sx0,gy0,sx1-sx0,bot-gy0);
+    ctx.strokeStyle=INK; ctx.lineWidth=2.5;
+    ctx.beginPath();
+    ctx.moveTo(sx0,gy0); ctx.lineTo(sx0,bot);
+    ctx.lineTo(sx1,bot); ctx.lineTo(sx1,gy0);
+    ctx.stroke();
+    const w1=Math.sin(factory.anim*7+p.x0*3)*0.5+0.5;
+    const w2=Math.sin(factory.anim*11+p.x0)*0.5+0.5;
+    const grad=ctx.createLinearGradient(0,liq-0.2*S,0,bot);
+    grad.addColorStop(0,`rgba(255,180,60,${0.85+0.1*w1})`);
+    grad.addColorStop(1,'#C33A0A');
+    ctx.fillStyle=grad;
+    ctx.fillRect(sx0+2,liq+w1*0.04*S,sx1-sx0-4,bot-liq-w1*0.04*S);
+    ctx.fillStyle=`rgba(255,230,150,${0.4+0.25*w2})`;
+    for(let i=0;i<6;i++){
+      const bx=sx0+(sx1-sx0)*(0.08+i*0.16)+w1*5;
+      ctx.beginPath();
+      ctx.ellipse(bx,liq+0.12*S+(i%2)*0.06*S,0.12*S,0.035*S,0,0,7);
+      ctx.fill();
+    }
+    ctx.fillStyle=`rgba(255,140,40,${0.12+0.06*w2})`;
+    ctx.fillRect(sx0-4,liq-0.3*S,sx1-sx0+8,0.35*S);
+    for(const ex of [p.x0,p.x1]){
+      const sx=X(ex);
+      ctx.fillStyle=ACC;
+      ctx.fillRect(sx-2,gy0-0.06*S,4,0.06*S);
+    }
+  }
+  for(const e of factory.elevs){
+    const sx=X(e.x);
+    if(sx<-120||sx>W+120) continue;
+    const hw=CFG.elevW/2;
+    ctx.strokeStyle='rgba(23,21,15,.8)';
+    ctx.lineWidth=Math.max(2,S*0.028);
+    for(const s of [-1,1]){
+      const rx=X(e.x+s*(hw+0.14));
+      ctx.beginPath(); ctx.moveTo(rx,Y(0)); ctx.lineTo(rx,Y(-CFG.facTop)); ctx.stroke();
+    }
+    ctx.lineWidth=Math.max(1,S*0.014);
+    for(let h=0.6;h<CFG.facTop;h+=1.2){
+      const sy=Y(-h);
+      ctx.beginPath();
+      ctx.moveTo(X(e.x-hw-0.14),sy); ctx.lineTo(X(e.x+hw+0.14),sy);
+      ctx.stroke();
+    }
+    const py=Y(e.y);
+    ctx.fillStyle=INK;
+    ctx.fillRect(X(e.x-hw),py-0.1*S,CFG.elevW*S,0.11*S);
+    ctx.fillStyle=ACC;
+    ctx.fillRect(X(e.x-hw),py-0.16*S,CFG.elevW*S,0.06*S);
+    if(e.phase==='wait'){
+      ctx.fillStyle='rgba(232,73,15,.9)';
+      ctx.font=`700 ${Math.max(9,S*0.1)}px 'IBM Plex Mono',monospace`;
+      ctx.fillText((e.y>-CFG.facTop*0.5?'↑ 就绪 '+Math.ceil(e.t)+'s':'↓ 就绪 '+Math.ceil(e.t)+'s'),sx,py-0.3*S);
+    }
+  }
+  for(const s of factory.signs){
+    const sx=X(s.x);
+    if(sx<-40||sx>W+40) continue;
+    const by=Y(s.gy||0);
+    ctx.strokeStyle=INK;
+    ctx.lineWidth=Math.max(2,S*0.03);
+    ctx.beginPath(); ctx.moveTo(sx,by); ctx.lineTo(sx,by-1.0*S); ctx.stroke();
+    const ty=by-1.0*S, r=0.3*S;
+    ctx.beginPath();
+    ctx.moveTo(sx,ty-r);
+    ctx.lineTo(sx+r*0.95,ty+r*0.72);
+    ctx.lineTo(sx-r*0.95,ty+r*0.72);
+    ctx.closePath();
+    ctx.fillStyle='#FBF8F1'; ctx.fill();
+    ctx.strokeStyle=ACC; ctx.lineWidth=Math.max(2.5,S*0.035); ctx.stroke();
+    ctx.fillStyle=ACC;
+    ctx.font=`700 ${Math.max(12,S*0.24)}px 'IBM Plex Mono',monospace`;
+    ctx.fillText('!',sx,ty+r*0.22);
+    ctx.fillStyle='rgba(23,21,15,.6)';
+    ctx.font=`500 ${Math.max(8,S*0.08)}px 'IBM Plex Mono',monospace`;
+    ctx.fillText(s.nearElev?'前方 电梯下行':'前方 铁水坑',sx,by+0.22*S);
+  }
+  for(let i=1;i<factory.checks.length;i++){
+    const cx=factory.checks[i];
+    const sx=X(cx);
+    if(sx<-40||sx>W+40) continue;
+    ctx.strokeStyle=INK;
+    ctx.lineWidth=Math.max(2,S*0.025);
+    ctx.beginPath(); ctx.moveTo(sx,gy0); ctx.lineTo(sx,gy0-0.55*S); ctx.stroke();
+    ctx.fillStyle=ACC;
+    ctx.beginPath();
+    ctx.moveTo(sx,gy0-0.55*S);
+    ctx.lineTo(sx+0.3*S,gy0-0.47*S);
+    ctx.lineTo(sx,gy0-0.38*S);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(23,21,15,.5)';
+    ctx.font=`500 ${Math.max(8,S*0.07)}px 'IBM Plex Mono',monospace`;
+    ctx.fillText('CHECKPOINT',sx,gy0+0.2*S);
+  }
+}
+
 function drawMarks(){
   for(const s of skids){
     const a=Math.min(1,s.life/1.8)*0.85;
     ctx.strokeStyle=`rgba(232,73,15,${a})`;
     ctx.lineWidth=Math.max(2,S*0.03);
-    const gy=Y(terrainY((s.x1+s.x2)/2));
+    const gy = Y(s.y!==undefined ? s.y : (factory?0:terrainY((s.x1+s.x2)/2)));
     ctx.beginPath();
     ctx.moveTo(X(s.x1),gy+7);
     ctx.lineTo(X(s.x2),gy+7);
@@ -2254,7 +2578,7 @@ function drawMarks(){
   }
 }
 function drawShadow(){
-  const gy=terrainY(hip.x);
+  const gy=factory?supportAt(hip.x,hip.y):terrainY(hip.x);
   const h=gy-hip.y;
   const t=Math.max(0, Math.min(1, (1.0-h)/0.6));
   const v=Math.max(0,(chest.x-chest.px)/CFG.dt);
@@ -2308,10 +2632,14 @@ function drawHurdles(){
     ctx.strokeStyle=INK;
     ctx.lineWidth=Math.max(2,S*0.028);
     ctx.beginPath();
-    ctx.moveTo(-0.26*S, 0.42*S); ctx.lineTo(-0.26*S, -0.40*S);
-    ctx.moveTo( 0.26*S, 0.42*S); ctx.lineTo( 0.26*S, -0.40*S);
-    ctx.moveTo(-0.40*S, 0.42*S); ctx.lineTo(-0.13*S, 0.42*S);
-    ctx.moveTo( 0.13*S, 0.42*S); ctx.lineTo( 0.40*S, 0.42*S);
+    ctx.moveTo(-0.26*S, 0.42*S);
+    ctx.lineTo(-0.26*S, -0.40*S);
+    ctx.moveTo( 0.26*S, 0.42*S);
+    ctx.lineTo( 0.26*S, -0.40*S);
+    ctx.moveTo(-0.40*S, 0.42*S);
+    ctx.lineTo(-0.13*S, 0.42*S);
+    ctx.moveTo( 0.13*S, 0.42*S);
+    ctx.lineTo( 0.40*S, 0.42*S);
     ctx.stroke();
     ctx.fillStyle='#FBF8F1';
     ctx.fillRect(-0.32*S, -0.475*S, 0.64*S, 0.115*S);
@@ -2339,7 +2667,7 @@ function drawHurdles(){
 function drawBallBack(){
   if(!ballOn()) return;
   const x=X(ball.x), y=Y(ball.y), r=CFG.ballR*S;
-  const gB=terrainY(ball.x);
+  const gB=factory?supportAt(ball.x,ball.y):terrainY(ball.x);
   const hgt=Math.max(0, gB-ball.y-CFG.ballR);
   const sh=Math.max(0, 1-hgt/2.5);
   ctx.fillStyle=`rgba(23,21,15,${(0.10*sh+0.03).toFixed(3)})`;
@@ -2387,38 +2715,43 @@ function drawBallFront(){
   ctx.arc(x-r*0.25,y-r*0.25,r*0.62, Math.PI*1.05, Math.PI*1.45);
   ctx.stroke();
 }
-/* ---------- 滑板（只有板；骑手是真布娃娃，由 drawPerson 画） ---------- */
 function drawSkate(){
-  /* 影子 */
-  const gB=terrainY(sk.x);
+  const gB=factory?supportAt(sk.x,sk.y):terrainY(sk.x);
   const hgt=Math.max(0,(gB+skBoardCenterY())-sk.y);
   const sh=Math.max(0,1-hgt/2.5);
   ctx.fillStyle=`rgba(23,21,15,${(0.10*sh+0.03).toFixed(3)})`;
   ctx.beginPath();
   ctx.ellipse(X(sk.x),Y(gB)+4,0.55*S*(0.55+0.45*sh),0.06*S,0,0,7);
   ctx.fill();
-
   ctx.save();
   ctx.translate(X(sk.x),Y(sk.y));
-  ctx.rotate(sk.th);            /* 板随 th 旋转——360° 无死角 */
-
+  ctx.rotate(sk.th);
   const DEPTH=SK_WHEEL*2+SK_DECK*0.5;
-  /* 轮子 */
   ctx.fillStyle=INK;
   for(const wx of [-0.30,0.30]){
-    ctx.beginPath(); ctx.arc(wx*S,(DEPTH-SK_WHEEL)*S,0.07*S,0,7); ctx.fill();
+    ctx.beginPath();
+    ctx.arc(wx*S,(DEPTH-SK_WHEEL)*S,0.07*S,0,7);
+    ctx.fill();
   }
   ctx.fillStyle='#FBF8F1';
   for(const wx of [-0.30,0.30]){
-    ctx.beginPath(); ctx.arc(wx*S,(DEPTH-SK_WHEEL)*S,0.025*S,0,7); ctx.fill();
+    ctx.beginPath();
+    ctx.arc(wx*S,(DEPTH-SK_WHEEL)*S,0.025*S,0,7);
+    ctx.fill();
   }
-  /* 板面 */
   const L=0.52*S, T=Math.max(2.5,S*0.05);
-  ctx.strokeStyle=INK; ctx.lineWidth=T;
-  ctx.beginPath(); ctx.moveTo(-L,0); ctx.lineTo(L,0); ctx.stroke();
+  ctx.strokeStyle=INK;
+  ctx.lineWidth=T;
+  ctx.beginPath();
+  ctx.moveTo(-L,0); ctx.lineTo(L,0);
+  ctx.stroke();
   ctx.lineWidth=T*0.8;
-  ctx.beginPath(); ctx.moveTo(-L,0); ctx.lineTo(-L-0.10*S,-0.09*S); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo( L,0); ctx.lineTo( L+0.10*S,-0.09*S); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-L,0); ctx.lineTo(-L-0.10*S,-0.09*S);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo( L,0); ctx.lineTo( L+0.10*S,-0.09*S);
+  ctx.stroke();
   if(SAVE.upgrades.wing1){
     ctx.fillStyle=ACC;
     ctx.beginPath();
@@ -2429,9 +2762,12 @@ function drawSkate(){
     ctx.closePath(); ctx.fill();
   }
   if(SAVE.upgrades.bearing2){
-    ctx.strokeStyle=ACC; ctx.lineWidth=Math.max(1.5,S*0.02);
+    ctx.strokeStyle=ACC;
+    ctx.lineWidth=Math.max(1.5,S*0.02);
     for(const wx of [-0.30,0.30]){
-      ctx.beginPath(); ctx.arc(wx*S,(DEPTH-SK_WHEEL)*S,0.045*S,0,7); ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(wx*S,(DEPTH-SK_WHEEL)*S,0.045*S,0,7);
+      ctx.stroke();
     }
   }
   ctx.restore();
@@ -2471,7 +2807,8 @@ function drawPerson(){
         const hv=Math.max(0,(hip.x-hip.px)/CFG.dt);
         const stride=Math.min(CFG.strideBase+hv*CFG.strideGain, CFG.strideMax);
         const tx=hip.x+stride;
-        const ty=(terrain?terrainY(tx):0)+leg.foot.gy-0.02-CFG.swingLift*Math.sin(Math.PI*p);
+        const sup=factory?supportAt(tx,hip.y):(terrain?terrainY(tx):0);
+        const ty=sup+leg.foot.gy-0.02-CFG.swingLift*Math.sin(Math.PI*p);
         ctx.strokeStyle='rgba(232,73,15,.22)';
         ctx.lineWidth=1.5;
         ctx.setLineDash([4,4]);
@@ -2483,7 +2820,7 @@ function drawPerson(){
       }
     }
     for(const leg of [legL,legR]){
-      const gy=(terrain?terrainY(leg.foot.x):0)+leg.foot.gy;
+      const gy=(factory?supportAt(leg.foot.x,leg.foot.y):(terrain?terrainY(leg.foot.x):0))+leg.foot.gy;
       if(leg.phase==='push'&&leg.foot.y>gy-0.02){
         const a=leg.t/CFG.pushT;
         ctx.strokeStyle=`rgba(232,73,15,${0.75*a})`;
@@ -2513,6 +2850,18 @@ function drawSpeedLines(v){
     ctx.stroke();
   }
 }
+function drawDeathOverlay(){
+  if(!deadState) return;
+  const fl=0.25+0.2*Math.sin(frameN*0.35);
+  ctx.fillStyle=`rgba(232,73,15,${fl.toFixed(3)})`;
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=INK;
+  ctx.font=`700 ${Math.max(18,S*0.3)}px 'IBM Plex Mono',monospace`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('💀 碰 到 铁 水 了',W/2,H*0.4);
+  ctx.font=`500 ${Math.max(11,S*0.12)}px 'IBM Plex Mono',monospace`;
+  ctx.fillText('复活中 '+deadState.t.toFixed(1)+' s',W/2,H*0.4+0.5*S);
+}
 function draw(){
   if(!canvasOK){ drawMinimal(); return; }
   ctx.fillStyle='#F2EDE3';
@@ -2520,6 +2869,7 @@ function draw(){
   drawParallax();
   drawTrack();
   drawMarks();
+  if(factory) drawFactory();
   if(!ballOn() && !skateOn()) drawShadow();
   drawDust();
   const v=ballOn()?Math.max(0,ball.vx):(skateOn()?Math.max(0,sk.vx):Math.max(0,(chest.x-chest.px)/CFG.dt));
@@ -2528,18 +2878,20 @@ function draw(){
   drawMines();
   drawHurdles();
   drawBallBack();
-  if(skateOn()) drawSkate();   /* 先画板 */
-  drawPerson();                /* 骑手（滑板模式=焊在板上的真布娃娃） */
+  if(skateOn()) drawSkate();
+  if(pts && pts.length===11) drawPerson();
   drawBallFront();
+  drawDeathOverlay();
 }
 function drawMinimal(){
   try{
     ctx.fillStyle='#F2EDE3';
     ctx.fillRect(0,0,W,H);
-    if(!terrain){
+    if(!terrain && !factory){
       ctx.fillStyle=TRACK;
       ctx.fillRect(0,groundPx,W,H-groundPx);
     }
+    if(factory) drawFactory();
     drawBooms();
     drawMines();
     drawHurdles();
@@ -2547,6 +2899,7 @@ function drawMinimal(){
     if(skateOn()) drawSkate();
     if(pts && pts.length===11) drawPerson();
     drawBallFront();
+    drawDeathOverlay();
   }catch(_){}
 }
 
@@ -2561,6 +2914,7 @@ function updateHUD(){
   const spEl=$('speed');
   spEl.textContent=(v>25?'⚡ 超极速！ '+v.toFixed(1)+' m/s':v.toFixed(1)+' m/s');
   spEl.style.color = v>25 ? 'var(--accent)' : '';
+  $('limit').textContent=factory?('限时 '+Math.round(distTarget*CFG.facLim)+' s'):'';
   const vehEls=document.querySelectorAll('#vehCol .itemball[data-veh]');
   for(const el of vehEls){
     const k=el.dataset.veh;
@@ -2574,14 +2928,16 @@ loadSave();
 levelIndex = Math.min(SAVE.lastLevel||0, LEVELS.length-1);
 if(!isUnlocked(levelIndex)) levelIndex = 0;
 distTarget = LEVELS[levelIndex].dist;
-renderGear(); renderBest(); updateGoldUI();
+renderGear();
+renderBest();
+updateGoldUI();
 buildTerrain();
+buildFactory();
 buildBody();
 buildHurdles();
 camX=chest.x;
 if(SAVE.vehicles.bubble && SAVE.vehicleOn.bubble) initBall();
 else if(SAVE.vehicles.skate && SAVE.vehicleOn.skate) initSkate();
-
 let acc=0, last=performance.now();
 function frame(now){
   const fdt=Math.min((now-last)/1000,0.05);
@@ -2596,41 +2952,37 @@ function frame(now){
       acc-=CFG.dt;
     }
   }catch(e){ reportErr('物理', e); acc=0; }
-  if(chest && isFinite(chest.x)){
+  const refX = ballOn()&&ball ? ball.x : (skateOn()&&sk ? sk.x : (chest&&isFinite(chest.x)?chest.x:camX));
+  if(isFinite(refX)){
     const vNow=ballOn()?Math.abs(ball.vx):(skateOn()?Math.abs(sk.vx):Math.abs((chest.x-chest.px)/CFG.dt));
     const k=5+Math.min(vNow*0.9,260);
-    camX+=(chest.x-camX)*(1-Math.exp(-k*fdt));
+    camX+=(refX-camX)*(1-Math.exp(-k*fdt));
   }
-  if(terrain && chest && isFinite(chest.x)){
-    const tY=terrainY(bodyCenterX());
-    camYOff+=(tY-camYOff)*Math.min(1,5*fdt);
-  }else{
-    camYOff=0;
-  }
+  let tY=0;
+  if(terrain && chest && isFinite(chest.x)) tY=terrainY(bodyCenterX());
+  else if(factory && hip && isFinite(hip.x)) tY=Math.min(0,hip.y+1.2);
+  camYOff+=(tY-camYOff)*Math.min(1,5*fdt);
   try{ updateFX(fdt); }catch(e){ reportErr('特效', e); }
   try{ draw(); }catch(e){ reportErr('渲染', e); drawMinimal(); }
   try{ updateHUD(); }catch(e){ reportErr('HUD', e); }
   try{
-    if(!chest||!pts||pts.length<11){
-      $('diag').textContent=frameN+'帧';
-    } else if(ballOn()){
-      $('diag').textContent=`球速 ${ball.vx.toFixed(1)} m/s${ball.onG?'':' · 腾空'} · Ω ${ball.om.toFixed(1)} rad/s · ${legL.phase==='idle'&&legR.phase==='idle'?'待蹬':'蹬地中'} · ${frameN}帧`;
-    } else if(skateOn()){
+    if(!chest||!pts||pts.length<11){ $('diag').textContent=frameN+'帧'; }
+    else if(ballOn()){
+      $('diag').textContent=`球速 ${ball.vx.toFixed(1)} m/s${ball.onG?'':' · 腾空'}${factory&&ball.y<-3?' · 二层':''} · Ω ${ball.om.toFixed(1)} rad/s · ${legL.phase==='idle'&&legR.phase==='idle'?'待蹬':'蹬地中'} · ${frameN}帧`;
+    }else if(skateOn()){
       const U=skUpgrades();
-      $('diag').textContent=`板速 ${sk.vx.toFixed(1)} m/s · 转速 ${(sk.thV*57.3).toFixed(0)}°/s${sk.onG?'':' · 腾空'} · 极速 ${Math.round(25*U.top)} · ${skLeg.phase} · ${frameN}帧`;
-    } else{
+      $('diag').textContent=`板速 ${sk.vx.toFixed(1)} m/s · 转速 ${(sk.thV*57.3).toFixed(0)}°/s${sk.onG?'':' · 腾空'}${factory&&sk.y<-3?' · 二层':''} · 极速 ${Math.round(25*U.top)} · ${skLeg.phase} · ${frameN}帧`;
+    }else{
       let touch=0;
-      for(const p of pts) if(p.y>p.gy-0.005) touch++;
+      for(const p of pts) if(p.y>(factory?supportAt(p.x,p.y):(terrain?terrainY(p.x):0))+p.gy-0.005) touch++;
       let pose='倒';
-      if(hip.y<-0.70 && head.y<-1.0) pose='站';
-      else if(hip.y<-0.30 && head.y<-0.8) pose='蹲';
+      if(hip.y<-0.70+camYOff && head.y<-1.0+camYOff) pose='站';
+      else if(hip.y<-0.30+camYOff && head.y<-0.8+camYOff) pose='蹲';
       const hipH=((-hip.y+camYOff)*S)|0;
       const spd=bodySpeed();
       let vehHint='';
-      if(SAVE.vehicles.bubble && !SAVE.vehicleOn.bubble)
-        vehHint+=` · 🫧${canEnterVehicleNow()?'可穿':'减速<'+CFG.vehEnterSpeed+'可穿'}`;
-      if(SAVE.vehicles.skate && !SAVE.vehicleOn.skate)
-        vehHint+=` · 🛹${canEnterVehicleNow()?'可上':'减速<'+CFG.vehEnterSpeed+'可上'}`;
+      if(SAVE.vehicles.bubble && !SAVE.vehicleOn.bubble) vehHint+=` · 🫧${canEnterVehicleNow()?'可穿':'减速<'+CFG.vehEnterSpeed+'可穿'}`;
+      if(SAVE.vehicles.skate && !SAVE.vehicleOn.skate) vehHint+=` · 🛹${canEnterVehicleNow()?'可上':'减速<'+CFG.vehEnterSpeed+'可上'}`;
       $('diag').textContent=`${pose} 髋高${hipH}px · ${spd.toFixed(1)} m/s · 触地 ${touch}/11${vehHint} · ${frameN}帧`;
     }
   }catch(_){}
