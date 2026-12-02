@@ -194,6 +194,7 @@ canvas{ position:fixed;inset:0;width:100%;height:100%; display:block;z-index:1; 
     <div class="lab">BEST</div>
     <div id="best">—</div>
     <div id="hudbtns">
+      <button class="ibtn" id="btnGear" title="设置">⚙</button>
       <button class="ibtn" id="btnShop" title="商店">🛒</button>
       <button class="ibtn" id="btnLevel" title="关卡">🚩</button>
     </div>
@@ -255,10 +256,12 @@ const CFG = {
   /* ---- 工厂 ---- */
   facBeltV:25, facTop:5, elevW:2.6, elevV:2.2, elevWait:5,
   dieT:1.2, checkGap:200,
-  pitDepth:2.5, lavaY:2.0, pitW:4, rampLen:2, rampTan:0.1763, beltAcc:1,
+  pitDepth:2.5, lavaY:2.0, pitW:4, rampLen:2, rampTan:0.1763, beltAcc:2,
   snapMax:0.3,     /* 【修28】落地/钳制最大瞬移距离：超过视为深陷（坑壁内），不钳 */
   facLim:0.2,      /* 工厂限时 = 距离 × 0.2 */
   beltLayer:-4,    /* "在二层带上"统一阈值（带只在平台 -5 层） */
+  vehBwdAcc:0.4,   /* 【新】载具后退加速度 = 前进的 40% */
+  vehBwdTop:0.3,   /* 【新】载具后退极速 = 前进的 30% */
   /* 10° 起跳坡 · 铁水坑宽 4m · 铁水液面在坑深 2.0m（lavaY），碰到才死 · 掉坑撞壁不弹回 */
 };
 
@@ -297,6 +300,7 @@ let SAVE = {
   vehicles:{bubble:false,skate:false}, vehicleOn:{bubble:false,skate:false},
   upgrades:{wing1:false,bearing2:false},
   bests:{}, lastLevel:0,
+  volume:1, vehCtl:'classic', vehDrive:false,   /* 【新】音量 / 载具控制模式 / 前后键位解锁 */
 };
 let levelIndex = 0;
 let distTarget = LEVELS[0].dist;
@@ -316,6 +320,9 @@ function loadSave(){
     SAVE.upgrades = Object.assign({wing1:false,bearing2:false}, o.upgrades||{});
     SAVE.bests = o.bests||{};
     SAVE.lastLevel = Math.max(0, Math.min(LEVELS.length-1, o.lastLevel|0));
+    SAVE.volume = (typeof o.volume==='number' && o.volume>=0 && o.volume<=1) ? o.volume : 1;
+    SAVE.vehCtl = (o.vehCtl==='fwd') ? 'fwd' : 'classic';
+    SAVE.vehDrive = !!o.vehDrive;
     if(Array.isArray(o.unlockedSet)){
       SAVE.unlockedSet = [...new Set(o.unlockedSet.filter(i=>Number.isInteger(i)&&i>=0&&i<LEVELS.length))];
       if(!SAVE.unlockedSet.includes(0)) SAVE.unlockedSet.push(0);
@@ -368,9 +375,11 @@ try{ new ResizeObserver(()=>resize()).observe(document.documentElement); }catch(
 resize();
 
 /* ============ 音效 ============ */
-let AC=null, muted=false;
+let AC=null, muted=false, masterGain=null, volVal=1;
+function applyVol(){ if(masterGain){ try{ masterGain.gain.value=volVal; }catch(e){} } }
 function initAudio(){
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && !masterGain){ try{ masterGain=AC.createGain(); masterGain.gain.value=volVal; masterGain.connect(AC.destination); }catch(e){ masterGain=null; } }
   if(AC && AC.state==='suspended') AC.resume();
 }
 function noiseBurst(dur, freq, vol){
@@ -383,7 +392,7 @@ function noiseBurst(dur, freq, vol){
   const g=AC.createGain();
   g.gain.setValueAtTime(vol,t);
   g.gain.exponentialRampToValueAtTime(1e-4,t+dur);
-  src.connect(f); f.connect(g); g.connect(AC.destination);
+  src.connect(f); f.connect(g); g.connect(masterGain||AC.destination);   /* 【新】主音量链路 */
   src.start(t);
 }
 function tone(fr,dur,vol,delay=0,type='triangle'){
@@ -393,7 +402,7 @@ function tone(fr,dur,vol,delay=0,type='triangle'){
   o.type=type; o.frequency.value=fr;
   g.gain.setValueAtTime(vol,t);
   g.gain.exponentialRampToValueAtTime(1e-4,t+dur);
-  o.connect(g); g.connect(AC.destination);
+  o.connect(g); g.connect(masterGain||AC.destination);     /* 【新】主音量链路 */
   o.start(t); o.stop(t+dur+0.02);
 }
 const sfxStep = v => noiseBurst(0.07, 650+Math.random()*300, 0.16*Math.min(v,2));
@@ -511,7 +520,9 @@ function standMuscle(dt,targetHip){
     if(f.y < sup+f.gy-0.03) continue;
     if(Math.abs(hip.x-f.x) > CFG.standFootMax) continue;
     const vyh=(hip.y-hip.py)/dt;
-    let aUp=(hip.y-targetHip)*CFG.standKp + vyh*CFG.standKd;
+    /* 【修31】工厂里目标髋高=支撑面-0.86：乘电梯/站二层平台时站立肌不再恒关闭（原世界-0.86 在高处恒负→钳 0→身体垮在电梯上只能蠕动） */
+    const tgt = factory ? (sup-0.86) : targetHip;
+    let aUp=(hip.y-tgt)*CFG.standKp + vyh*CFG.standKd;
     aUp=Math.max(0, Math.min(aUp, CFG.standAmax));
     if(aUp<=0) continue;
     hip.ay -= aUp; chest.ay-= aUp*CFG.standChest; head.ay -= aUp*0.12;
@@ -848,7 +859,8 @@ function stepFactory(dt){
     }
     if(pts){
       for(const p of pts){
-        if(p.x>x0&&p.x<x1 && Math.abs(p.y-e.y)<0.03){ p.y=e.y; p.py=p.y-evy*dt; }
+        /* 【修32】吸附目标加 p.gy 偏移：原来 p.y=e.y 把脚按进电梯面 12mm，脚每子步被咬 21% 摩擦 */
+        if(p.x>x0&&p.x<x1 && Math.abs(p.y-(e.y+p.gy))<0.03){ p.y=e.y+p.gy; p.py=p.y-evy*dt; }
       }
     }
   }
@@ -1059,8 +1071,13 @@ function legUpdateBall(leg,dt){
     }
     case 'push':{
       moveFootTo(f, ball.x-0.32, ball.y+baseY+0.02, 16, dt);
-      ball.vx += CFG.ballPush/CFG.ballM*dt;
-      ball.om += CFG.ballPush*0.55/(0.66*CFG.ballM*CFG.ballR*CFG.ballR)*dt;
+      /* 【新】后退蹬：加速度 ×40%，后退极速 = 前进极速(≈15) ×30% 封顶 */
+      const kf = leg.kickF||1;
+      const bwdCap = -CFG.vehBwdTop*15;
+      if(!(kf<0 && ball.vx<=bwdCap)){
+        ball.vx += CFG.ballPush/CFG.ballM*dt*kf;
+        ball.om += CFG.ballPush*0.55/(0.66*CFG.ballM*CFG.ballR*CFG.ballR)*dt*kf;
+      }
       leg.t-=dt;
       if(leg.t<=0) leg.phase='idle';
       break;
@@ -1109,7 +1126,7 @@ function skUpgrades(){
 }
 function boardAnchor(lx,ly){
   const c=Math.cos(sk.th), s=Math.sin(sk.th);
-  return [sk.x + lx*c - ly*s, sk.y - (lx*s + ly*c)];
+  return [sk.x + lx*c - ly*s, sk.y + (lx*s + ly*c)];
 }
 function syncRiderToBoard(){
   if(!sk || !pts) return;
@@ -1211,7 +1228,7 @@ function stepSkate(dt){
           const dxm=Math.max(Math.abs(sk.vx)*dt,1e-6);
           const kappa=(slopeNew-slopeOld)/dxm;
           const reqAcc=kappa*sk.vx*sk.vx;
-          if(reqAcc>CFG.g*1.05){ sk.onG=false; }
+          if(reqAcc>CFG.g*1.05*U.down){ sk.onG=false; }   /* 【修29】尾翼下压力接入：更难离地 */
           else{ sk.y=gNew; sk.vy=slopeNew*sk.vx; }
         }
       }
@@ -1262,16 +1279,20 @@ function stepSkateKick(dt){
       if(skLeg.t<=0){ skLeg.phase='push'; skLeg.t=CFG.skPushT; skLeg.sfx=false; }
       break;
     case 'push':{
+      /* 【新】后退蹬：加速度 ×40%，后退极速 = 前进极速(25*U.top) ×30% 封顶 */
+      const kf = skLeg.kickF||1;
+      const bwdCap = -CFG.vehBwdTop*25*U.top;
+      const capped = (kf<0 && sk.vx<=bwdCap);
       if(sk.onG){
-        sk.vx += CFG.skPushA*U.acc*dt;
+        if(!capped) sk.vx += CFG.skPushA*U.acc*dt*kf;
         if(!skLeg.sfx){
           skLeg.sfx=true;
           sfxStep(1.2);
           spawnDust(sk.x-0.6, factory?supportAt(sk.x-0.6,sk.y):terrainY(sk.x-0.6), 2);
         }
       }else{
-        sk.vx += CFG.skPushA*U.acc*0.3*dt;
-        const dir=Math.sign(sk.vx)||1;
+        if(!capped) sk.vx += CFG.skPushA*U.acc*0.3*dt*kf;
+        const dir = kf<0 ? -1 : (Math.sign(sk.vx)||1);
         if(Math.abs(sk.thV)<CFG.skSpinMax) sk.thV += CFG.skSpinAir*U.acc*dt*dir;
       }
       skLeg.t-=dt;
@@ -1693,6 +1714,11 @@ function doFinish(){
   if(ni<LEVELS.length && finalT<=lim && unlockLevel(ni)){
     unlockNames.push((LEVELS[ni].ch!==LEVELS[levelIndex].ch ? CHAPTERS[LEVELS[ni].ch].name+' · ' : '')+LEVELS[ni].name);
   }
+  /* 【新】工厂 50 M 跑完解锁载具前后操控（提示排在「解锁 100 M」之后） */
+  if(lvCur.factory && lvCur.idx===0 && !SAVE.vehDrive){
+    SAVE.vehDrive = true;
+    unlockNames.push('🆕 载具前后操控 · A 后退 / D 前进（设置可切换）');
+  }
   saveSave();
   renderGear();
   renderBest();
@@ -1745,22 +1771,31 @@ function reset(){
 }
 
 /* ============ 输入 ============ */
+function vehFwdMode(){ return !!(SAVE.vehDrive && SAVE.vehCtl==='fwd'); }
 function doKey(k){
   initAudio();
   if(deadState) return;
   if(gameState==='done') return;
   if(skateOn()){
-    if(skLeg.phase==='ride'){ skLeg.phase='swing'; skLeg.t=CFG.skSwingT; }
+    if(skLeg.phase==='ride'){
+      skLeg.phase='swing'; skLeg.t=CFG.skSwingT;
+      /* 【新】前后模式：A=后退蹬（加速度=前进 40%） */
+      skLeg.kickF = (vehFwdMode() && k==='a') ? -CFG.vehBwdAcc : 1;
+    }
     if(gameState==='ready') startRun();
     return;
   }
   if(ballOn()){
     const leg=k==='a'?legL:legR;
-    if(leg.phase==='idle'){ leg.phase='swing'; leg.t=CFG.swingT; }
+    if(leg.phase==='idle'){
+      leg.phase='swing'; leg.t=CFG.swingT;
+      leg.kickF = (vehFwdMode() && k==='a') ? -CFG.vehBwdAcc : 1;
+    }
     if(gameState==='ready') startRun();
     return;
   }
   const leg=k==='a'?legL:legR;
+  /* 【按作者要求回退修30】恢复原版重触发条件——55ms 自重复手感保留，原汁原味 */
   if(leg.phase!=='swing'||leg.t<CFG.swingT*0.45){
     leg.phase='swing';
     leg.t=CFG.swingT;
@@ -2146,6 +2181,49 @@ function setLevel(i){
   renderBest();
   reset();
 }
+/* ============ 设置面板（齿轮） ============ */
+function openSettings(){
+  initAudio();
+  const v = Math.round(volVal*100);
+  const cl = SAVE.vehCtl!=='fwd';
+  let h = '<div class="mtitle">设置 · SETTINGS</div>';
+  h += '<div class="stitle">声音大小</div><div class="slist">';
+  h += '<div class="sitem"><div class="sico">'+(muted?'🔇':'🔊')+'</div>'
+    + '<div class="sinfo"><div class="sname" id="volName">音量 '+v+'%</div>'
+    + '<div class="sdesc">M 键随时静音 / 恢复</div>'
+    + '<input type="range" id="volR" min="0" max="100" step="1" value="'+v+'" style="width:100%;margin-top:6px;accent-color:#E8490F"></div></div>';
+  h += '</div>';
+  h += '<div class="stitle">载具控制</div><div class="slist">';
+  h += '<div class="sitem"><div class="sico">🦵</div>'
+    + '<div class="sinfo"><div class="sname">经典 · 左右脚交替</div>'
+    + '<div class="sdesc">A / D 都是前进蹬（泡泡球左右腿交替）</div></div>'
+    + '<button class="buybtn" id="ctlClassic"'+(cl?' disabled':'')+'>'+(cl?'使用中':'切换')+'</button></div>';
+  h += '<div class="sitem'+(SAVE.vehDrive?'':' req')+'"><div class="sico">↔️</div>'
+    + '<div class="sinfo"><div class="sname">前后 · D 前进 · A 后退</div>'
+    + '<div class="sdesc">'+(SAVE.vehDrive?'后退极速＝前进 30% · 后退加速＝前进 40%':'🔒 跑完工厂 50 M 解锁')+'</div></div>'
+    + '<button class="buybtn" id="ctlFwd"'+((!SAVE.vehDrive||!cl)?' disabled':'')+'>'+(cl?'切换':'使用中')+'</button></div>';
+  h += '</div>';
+  h += '<button class="mclose">关 闭</button>';
+  openModal(h);
+  const vr = document.getElementById('volR');
+  if(vr){
+    vr.addEventListener('input', ()=>{
+      volVal = Math.max(0, Math.min(1, (+vr.value)/100));
+      applyVol();
+      SAVE.volume = volVal;
+      const nm = document.getElementById('volName');
+      if(nm) nm.textContent = '音量 ' + vr.value + '%';
+    });
+    vr.addEventListener('change', saveSave);
+  }
+  const bc = document.getElementById('ctlClassic');
+  if(bc) bc.addEventListener('click', ()=>{ if(SAVE.vehCtl==='fwd'){ SAVE.vehCtl='classic'; saveSave(); openSettings(); } });
+  const bf = document.getElementById('ctlFwd');
+  if(bf) bf.addEventListener('click', ()=>{ if(SAVE.vehDrive && SAVE.vehCtl!=='fwd'){ SAVE.vehCtl='fwd'; saveSave(); openSettings(); } });
+  const mc = document.querySelector('.mclose');
+  if(mc) mc.addEventListener('click', closeModal);
+}
+$('btnGear').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openSettings(); });
 $('btnShop').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openShop(); });
 $('btnLevel').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openLevels(); });
 
@@ -2925,6 +3003,7 @@ function updateHUD(){
 
 /* ============ 初始化 & 主循环 ============ */
 loadSave();
+volVal = (typeof SAVE.volume==='number' && SAVE.volume>=0 && SAVE.volume<=1) ? SAVE.volume : 1;
 levelIndex = Math.min(SAVE.lastLevel||0, LEVELS.length-1);
 if(!isUnlocked(levelIndex)) levelIndex = 0;
 distTarget = LEVELS[levelIndex].dist;
