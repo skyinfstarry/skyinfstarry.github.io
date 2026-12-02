@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>炒股模拟器 · 日内行情 + 银行 + CPPI代理理财 + 存档</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0e1117; --panel:#151a23; --panel2:#1a2029; --border:#232a36;
+    --text:#d1d4dc; --muted:#787b86; --up:#f23645; --down:#089981; --accent:#2962ff;
+  }
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--text);overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:13px;
+  }
+  .up{color:var(--up)} .down{color:var(--down)}
+  #app{display:flex;flex-direction:column;height:100vh}
+
+  /* 顶栏 */
+  .topbar{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border);
+  }
+  .brand{font-size:15px;font-weight:700;letter-spacing:.5px;color:#fff}
+  .stat{display:flex;flex-direction:column;line-height:1.25}
+  .stat span{font-size:10px;color:var(--muted)}
+  .stat b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .grow{flex:1}
+  .btn{
+    background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;transition:.15s;
+    white-space:nowrap;
+  }
+  .btn:hover:not(:disabled){background:#232b38;border-color:#33405a}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover:not(:disabled){background:#1e50e0}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:4px 8px;font-size:11px}
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+  .seg button{background:transparent;border:0;color:#8b93a3;padding:5px 9px;font-size:11px;cursor:pointer;transition:.12s}
+  .seg button.active{background:#2b3341;color:#fff}
+
+  /* 布局 */
+  .main{
+    flex:1;display:grid;grid-template-columns:225px minmax(0,1fr) 340px;
+    gap:8px;padding:8px;min-height:0;overflow:hidden;
+  }
+  .panel{
+    background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  }
+  .panel-title{
+    padding:9px 12px;font-size:11px;color:var(--muted);letter-spacing:1px;
+    border-bottom:1px solid var(--border);flex:none;
+  }
+  .col-mid,.col-right{display:flex;flex-direction:column;gap:8px;min-height:0}
+
+  /* 股票列表 */
+  .stock-list{overflow-y:auto;flex:1}
+  .stock-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:9px 12px;cursor:pointer;border-left:3px solid transparent;transition:.12s;
+  }
+  .stock-item:hover{background:var(--panel2)}
+  .stock-item.active{background:var(--panel2);border-left-color:var(--accent)}
+  .si-name{font-size:13px;font-weight:600}
+  .si-code{font-size:10px;color:var(--muted);margin-top:2px}
+  .si-right{text-align:right;font-variant-numeric:tabular-nums}
+  .si-price{font-size:13px;font-weight:600}
+  .si-chg{font-size:11px;margin-top:2px}
+
+  /* 图表 */
+  .chart-panel{flex:1;min-height:220px}
+  .chart-head{
+    display:flex;align-items:center;gap:12px;padding:7px 12px;
+    border-bottom:1px solid var(--border);flex:none;
+  }
+  .chart-name{font-size:13px;font-weight:600;white-space:nowrap}
+  .news-bar{
+    font-size:11px;color:#9aa3b2;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;flex:1;min-width:0;
+  }
+  #chart{flex:1;width:100%;display:block;min-height:0}
+
+  /* 交易面板 */
+  .trade-panel{flex:none;padding:12px}
+  .trade-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+  .trade-name{font-size:14px;font-weight:600}
+  .trade-sub{font-size:11px;color:var(--muted);margin-top:3px}
+  .trade-price{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .trade-chg{font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+  .quote-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;
+    font-size:11px;color:var(--muted);margin-bottom:10px;
+    font-variant-numeric:tabular-nums;
+  }
+  .quote-grid b{color:var(--text);font-weight:500}
+  .trade-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .trade-row label{font-size:12px;color:var(--muted);white-space:nowrap}
+  #qty{
+    width:90px;background:#0d1117;border:1px solid var(--border);color:var(--text);
+    padding:7px 9px;border-radius:6px;font-size:13px;outline:none;
+    font-variant-numeric:tabular-nums;
+  }
+  #qty:focus{border-color:var(--accent)}
+  .hint{font-size:11px;color:var(--muted)}
+  .quick{display:flex;gap:6px}
+  .quick button{
+    flex:1;background:var(--panel2);border:1px solid var(--border);color:#9aa3b2;
+    padding:5px 0;border-radius:6px;cursor:pointer;font-size:11px;
+  }
+  .quick button:hover{background:#232b38;color:#fff}
+  .actions{gap:10px;margin-bottom:0}
+  .actions .btn{flex:1;padding:9px 0;font-size:14px;font-weight:600}
+  .btn.buy{background:var(--up);border-color:var(--up);color:#fff}
+  .btn.buy:hover{filter:brightness(1.1)}
+  .btn.sell{background:var(--down);border-color:var(--down);color:#fff}
+  .btn.sell:hover{filter:brightness(1.1)}
+
+  /* 右侧面板 */
+  .col-right .finance-panel{flex:0 0 50%;min-height:0}
+  .col-right .pos-panel{flex:0 0 24%;min-height:0}
+  .col-right .record-panel{flex:1;min-height:0}
+
+  .tab-bar{display:flex;border-bottom:1px solid var(--border);flex:none}
+  .tab{
+    flex:1;background:transparent;border:0;color:var(--muted);
+    padding:9px 0;font-size:11px;cursor:pointer;
+    border-bottom:2px solid transparent;transition:.15s;
+  }
+  .tab:hover{color:#d1d4dc}
+  .tab.active{color:#fff;border-bottom-color:var(--accent)}
+  .tab-body{flex:1;min-height:0;overflow-y:auto}
+  .tab-content{display:flex;flex-direction:column}
+
+  .bank-body{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .bank-balance{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--muted)}
+  .bank-balance b{font-size:18px;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+  .bank-sub{font-size:11px;color:var(--muted);line-height:1.5;font-variant-numeric:tabular-nums}
+  .bank-sub .rate{color:#f0b90b}
+  .bank-sub .int{color:#089981}
+  .bank-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .bank-row input{
+    flex:1;min-width:0;background:#0d1117;border:1px solid var(--border);color:var(--text);
+    padding:6px 8px;border-radius:6px;font-size:12px;outline:none;
+    font-variant-numeric:tabular-nums;
+  }
+  .bank-row input:focus{border-color:var(--accent)}
+  .bank-row .btn{flex:0 0 auto;padding:6px 12px}
+  .bank-row .btn.half{flex:1;padding:5px 0;text-align:center}
+  .bank-label{font-size:11px;color:var(--muted);white-space:nowrap;min-width:44px}
+
+  /* 持仓 / 记录 */
+  .pos-list,.trade-list{overflow-y:auto;flex:1}
+  .pos-item{padding:9px 12px;border-bottom:1px solid #1b212c}
+  .pi-row1{display:flex;justify-content:space-between;margin-bottom:4px}
+  .pi-name{font-weight:600;font-size:12px}
+  .pi-pnl{font-size:12px;font-variant-numeric:tabular-nums}
+  .pi-row2{display:flex;gap:12px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .trade-item{
+    display:grid;grid-template-columns:52px 34px 1fr auto auto;
+    gap:6px;align-items:center;padding:7px 12px;font-size:11px;
+    border-bottom:1px solid #1b212c;font-variant-numeric:tabular-nums;
+  }
+  .t-day{color:var(--muted)}
+  .t-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .t-price{color:var(--muted)}
+  .empty{padding:24px;text-align:center;color:#4a5261;font-size:12px}
+
+  /* Toast */
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);
+    background:#232b38;border:1px solid #33405a;color:#fff;padding:10px 20px;
+    border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;
+    z-index:10000;box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* 存档模态框 */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:9999;padding:20px;
+  }
+  .modal-overlay.active{display:flex}
+  .modal-box{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;
+    max-width:560px;width:100%;padding:20px 22px;
+    box-shadow:0 24px 70px rgba(0,0,0,.65);
+    animation:slideUp .22s ease;
+  }
+  @keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .modal-title{font-size:15px;font-weight:700;color:#fff;text-align:center;margin-bottom:4px}
+  .modal-sub{font-size:11px;color:var(--muted);text-align:center;margin-bottom:16px;line-height:1.7}
+  .modal-sub code{color:#f0b90b;font-family:monospace}
+  .slot{
+    background:var(--panel2);border:1px solid var(--border);border-radius:10px;
+    padding:10px 12px;margin-bottom:8px;
+  }
+  .slot-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .slot-head span:first-child{font-size:12px;font-weight:600;color:#fff}
+  .slot-tag{font-size:10px;padding:1px 8px;border-radius:10px;background:#232b38;color:var(--muted)}
+  .slot-tag.has{background:rgba(41,98,255,.18);color:#7aa2ff}
+  .slot-info{font-size:11px;color:var(--muted);margin-bottom:8px;font-variant-numeric:tabular-nums;min-height:15px}
+  .slot-btns{display:flex;gap:6px}
+  .slot-btns .btn{flex:1;padding:6px 0;font-size:11px;text-align:center}
+  .modal-actions{display:flex;justify-content:center;margin-top:6px}
+
+  ::-webkit-scrollbar{width:7px;height:7px}
+  ::-webkit-scrollbar-thumb{background:#2b3341;border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:#3a4457}
+
+  @media (max-width:900px){
+    .main{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+    body{overflow:auto}
+    #app{height:auto;min-height:100vh}
+    .col-right .finance-panel{flex:0 0 340px}
+    .col-right .pos-panel{flex:0 0 200px}
+    .col-right .record-panel{flex:0 0 200px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div class="brand">📈 炒股模拟器</div>
+    <div class="stat"><span>现金</span><b id="s-cash">-</b></div>
+    <div class="stat"><span>银行存款</span><b id="s-bank">-</b></div>
+    <div class="stat"><span>代理理财</span><b id="s-agency">-</b></div>
+    <div class="stat"><span>持仓市值</span><b id="s-mv">-</b></div>
+    <div class="stat"><span>总资产</span><b id="s-total">-</b></div>
+    <div class="stat"><span>总盈亏</span><b id="s-pnl">-</b></div>
+    <div class="grow"></div>
+    <div class="stat"><span>行情时间</span><b id="s-time">-</b></div>
+    <div class="seg" id="speedSeg">
+      <button data-speed="900">慢</button>
+      <button data-speed="450" class="active">中</button>
+      <button data-speed="150">快</button>
+    </div>
+    <button class="btn" id="btn-auto">▶ 自动</button>
+    <button class="btn primary" id="btn-next">下一 tick ▶</button>
+    <button class="btn" id="btn-save">💾 存档</button>
+    <button class="btn ghost" id="btn-reset">重置</button>
+  </div>
+
+  <div class="main">
+    <div class="panel">
+      <div class="panel-title">自选股</div>
+      <div class="stock-list" id="stockList"></div>
+    </div>
+
+    <div class="col-mid">
+      <div class="panel chart-panel">
+        <div class="chart-head">
+          <div class="chart-name" id="chartName">-</div>
+          <div class="seg" id="modeSeg">
+            <button data-mode="intraday" class="active">分时</button>
+            <button data-mode="daily">日K</button>
+          </div>
+          <div class="news-bar" id="newsBar"></div>
+        </div>
+        <canvas id="chart"></canvas>
+      </div>
+
+      <div class="panel trade-panel">
+        <div class="trade-top">
+          <div>
+            <div class="trade-name" id="t-name">-</div>
+            <div class="trade-sub" id="t-sub">-</div>
+          </div>
+          <div>
+            <div class="trade-price" id="t-price">-</div>
+            <div class="trade-chg" id="t-chg">-</div>
+          </div>
+        </div>
+        <div class="quote-grid" id="t-quote"></div>
+        <div class="trade-row">
+          <label>数量(手)</label>
+          <input id="qty" type="number" min="1" step="1" value="1">
+          <span class="hint">1手 = 100股</span>
+        </div>
+        <div class="trade-row quick">
+          <button data-frac="0.25">1/4 仓</button>
+          <button data-frac="0.5">半仓</button>
+          <button data-frac="1">满仓</button>
+        </div>
+        <div class="trade-row"><span class="hint" id="t-hint"></span></div>
+        <div class="trade-row actions">
+          <button class="btn buy" id="btn-buy">买 入</button>
+          <button class="btn sell" id="btn-sell">卖 出</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-right">
+      <div class="panel finance-panel">
+        <div class="tab-bar">
+          <button class="tab active" data-tab="bank">🏦 银行</button>
+          <button class="tab" data-tab="agency">📊 代理理财</button>
+        </div>
+        <div class="tab-body">
+          <div id="tab-bank" class="tab-content">
+            <div class="bank-body">
+              <div class="bank-balance"><span>存款余额</span><b id="b-balance">0.00</b></div>
+              <div class="bank-sub">
+                年化 <span class="rate">2.00%</span> · 按日结息复利 · 累计利息
+                <span class="int" id="b-interest">+0.00</span>
+              </div>
+              <div class="bank-row">
+                <input id="bank-amt" type="number" min="0" step="100" placeholder="金额">
+                <button class="btn sm" id="btn-deposit">存入</button>
+                <button class="btn sm" id="btn-withdraw">取出</button>
+              </div>
+              <div class="bank-row">
+                <button class="btn sm ghost half" id="btn-dep-all">全部存入</button>
+                <button class="btn sm ghost half" id="btn-wd-all">全部取出</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-agency" class="tab-content" style="display:none">
+            <div class="bank-body">
+              <div class="bank-balance"><span>当前价值</span><b id="ag-value">0.00</b></div>
+              <div class="bank-sub">
+                投入本金 <b id="ag-principal" style="color:var(--text)">0.00</b> ·
+                盈亏 <span id="ag-pnl" class="up">+0.00</span>
+              </div>
+              <div class="bank-sub">
+                保本线 <b id="ag-floor" style="color:#f0b90b">0.00</b> ·
+                风险暴露 <b id="ag-exposure" style="color:var(--text)">0.00</b>
+              </div>
+              <div class="bank-row">
+                <span class="bank-label">保本比例</span>
+                <div class="seg" id="floorSeg">
+                  <button data-floor="0.9">90%</button>
+                  <button data-floor="0.95" class="active">95%</button>
+                  <button data-floor="1">100%</button>
+                </div>
+              </div>
+              <div class="bank-row">
+                <span class="bank-label">乘数</span>
+                <div class="seg" id="multSeg">
+                  <button data-mult="2">2x</button>
+                  <button data-mult="3" class="active">3x</button>
+                  <button data-mult="5">5x</button>
+                </div>
+              </div>
+              <div class="bank-row">
+                <input id="ag-amt" type="number" min="0" step="1000" placeholder="金额">
+                <button class="btn sm" id="btn-ag-in">入金</button>
+                <button class="btn sm" id="btn-ag-out">出金</button>
+              </div>
+              <div class="bank-sub" style="color:#f0b90b">
+                出金手续费 5% · 累计 <span id="ag-fee">0.00</span>
+              </div>
+              <div class="bank-sub" id="ag-warn" style="color:var(--up);display:none">
+                ⚠ 已击穿保本线,风险暴露归零,仅靠无风险收益回血
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel pos-panel">
+        <div class="panel-title">我的持仓</div>
+        <div class="pos-list" id="posList"></div>
+      </div>
+
+      <div class="panel record-panel">
+        <div class="panel-title">交易记录</div>
+        <div class="trade-list" id="tradeList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- 存档模态框 -->
+  <div class="modal-overlay" id="saveOverlay">
+    <div class="modal-box">
+      <div class="modal-title">💾 存档管理</div>
+      <div class="modal-sub">
+        「保存 / 读取」存入浏览器本地 · 「导出 / 导入」使用 <code>.aes</code> 加密文件<br>
+        加密参数：AES-256-GCM · 密码 <code>123456</code> · 10 万次 PBKDF2 迭代,可直接用你的解密工具解开
+      </div>
+      <div id="saveSlots"></div>
+      <div class="modal-actions">
+        <button class="btn" id="saveClose">关 闭</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="saveFileInput" accept=".aes" style="display:none">
+</div>
+
+<script>
+/* =========================================================
+   基础工具
+   ========================================================= */
+function randn(){
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+const fmt2 = n => (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('zh-CN', {
+  minimumFractionDigits: 2, maximumFractionDigits: 2
+});
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* =========================================================
+   常量
+   ========================================================= */
+const TICKS_PER_DAY = 24;
+const MAX_DAILY = 240;
+const INIT_CASH = 1000000;
+const BANK_RATE = 0.02;
+const DAY_RATE  = BANK_RATE / 365;
+const AGENCY_FEE = 0.05;
+
+/* 存档加密参数(与 AES256.html 工具完全一致) */
+const SAVE_PASSWORD = '123456';
+const SAVE_ITERATIONS = 100000;
+const SAVE_SLOTS = 3;
+const LS_STATE = i => `stock_sim_state_${i}`;
+const LS_META  = i => `stock_sim_meta_${i}`;
+
+const TIME_LABELS = [
+  '09:30','09:40','09:50','10:00','10:10','10:20',
+  '10:30','10:40','10:50','11:00','11:10','11:20','11:30',
+  '13:00','13:10','13:20','13:30','13:40','13:50',
+  '14:00','14:10','14:20','14:30','14:40','15:00'
+];
+
+const DEFS = [
+  { code:'600519', name:'贵州茅台', base:1680, vol:0.013, drift:0.0006 },
+  { code:'300750', name:'宁德时代', base:215,  vol:0.028, drift:0.0009 },
+  { code:'601857', name:'中国石油', base:7.8,  vol:0.015, drift:0.0002 },
+  { code:'000001', name:'平安银行', base:11.2, vol:0.018, drift:0.0003 },
+  { code:'688981', name:'中芯国际', base:48,   vol:0.035, drift:0.0011 },
+  { code:'002594', name:'比亚迪',   base:260,  vol:0.025, drift:0.0008 },
+];
+
+const GOOD_NEWS = ['发布超预期财报','拿下大额海外订单','获机构大举增持','新产品发布遭抢购','券商上调评级至"买入"'];
+const BAD_NEWS  = ['财报不及预期','收到交易所问询函','大股东公告减持','核心高管离职','产品被曝质量问题'];
+
+/* =========================================================
+   状态
+   ========================================================= */
+let G = null;
+let selected = '600519';
+let chartMode = 'intraday';
+let autoOn = false;
+let autoTimer = null;
+let tickDelay = 450;
+let newsText = '';
+let toastTimer = null;
+let importSlot = 1;
+
+const canvas = document.getElementById('chart');
+const ctx = canvas.getContext('2d');
+
+/* =========================================================
+   股票构造
+   ========================================================= */
+function makeStock(d){
+  let p = d.base;
+  const daily = [];
+  const tickVol = d.vol / Math.sqrt(TICKS_PER_DAY);
+  const tickDrift = d.drift / TICKS_PER_DAY;
+
+  for (let i = 0; i < 60; i++){
+    const o = p;
+    let hi = o, lo = o, cur = o;
+    for (let t = 0; t < TICKS_PER_DAY; t++){
+      cur *= Math.exp((tickDrift - 0.5 * tickVol * tickVol) + tickVol * randn());
+      if (cur > hi) hi = cur;
+      if (cur < lo) lo = cur;
+    }
+    daily.push({ o, h: hi, l: lo, c: cur });
+    p = cur;
+  }
+
+  const prevClose = p;
+  const limitUp   = +(prevClose * 1.1).toFixed(2);
+  const limitDown = +(prevClose * 0.9).toFixed(2);
+  const gap = randn() * d.vol * 0.35;
+  const open = clamp(prevClose * (1 + gap), limitDown, limitUp);
+
+  return {
+    ...d, prevClose, open, price: open, high: open, low: open,
+    intraday: [open], daily, limitUp, limitDown,
+  };
+}
+
+/* =========================================================
+   新游戏
+   ========================================================= */
+function newGame(){
+  stopAuto();
+  G = {
+    day: 1,
+    tick: 0,
+    cash: INIT_CASH,
+    initial: INIT_CASH,
+    bank: { balance: 0, interest: 0 },
+    agency: {
+      principal: 0,
+      value: 0,
+      floorRatio: 0.95,
+      multiplier: 3,
+      history: [],
+      totalFee: 0,
+    },
+    positions: {},
+    trades: [],
+    stocks: DEFS.map(makeStock),
+  };
+  selected = '600519';
+  newsText = '日内连续竞价 · 每天 24 tick · 涨跌停 ±10% · 银行活期 2% · 代理理财 CPPI · 存档导出 .aes';
+  document.getElementById('qty').value = 1;
+  document.getElementById('bank-amt').value = '';
+  document.getElementById('ag-amt').value = '';
+  render();
+}
+
+/* =========================================================
+   推进 tick
+   ========================================================= */
+function advanceTick(){
+  G.tick++;
+
+  for (const s of G.stocks){
+    const tickVol = s.vol / Math.sqrt(TICKS_PER_DAY);
+    const tickDrift = s.drift / TICKS_PER_DAY;
+    let np = s.price * Math.exp((tickDrift - 0.5 * tickVol * tickVol) + tickVol * randn());
+    np = clamp(np, s.limitDown, s.limitUp);
+    s.price = np;
+    s.intraday.push(np);
+    if (np > s.high) s.high = np;
+    if (np < s.low)  s.low  = np;
+  }
+
+  maybeNews();
+
+  if (G.tick >= TICKS_PER_DAY) closeDay();
+
+  render();
+}
+
+function closeDay(){
+  const interest = G.bank.balance * DAY_RATE;
+  G.bank.balance += interest;
+  G.bank.interest += interest;
+
+  const rets = G.stocks.map(s => (s.price - s.prevClose) / s.prevClose);
+  const r_m = rets.reduce((a, b) => a + b, 0) / rets.length;
+
+  updateAgency(r_m);
+
+  for (const s of G.stocks){
+    s.daily.push({ o: s.open, h: s.high, l: s.low, c: s.price });
+    if (s.daily.length > MAX_DAILY) s.daily.shift();
+
+    s.prevClose = s.price;
+    s.limitUp   = +(s.prevClose * 1.1).toFixed(2);
+    s.limitDown = +(s.prevClose * 0.9).toFixed(2);
+
+    const gap = randn() * s.vol * 0.35;
+    const open = clamp(s.prevClose * (1 + gap), s.limitDown, s.limitUp);
+
+    s.open = open;
+    s.price = open;
+    s.high = open;
+    s.low = open;
+    s.intraday = [open];
+  }
+  G.day++;
+  G.tick = 0;
+}
+
+function updateAgency(r_m){
+  const A = G.agency;
+  if (A.principal <= 0) return;
+
+  const V = A.value;
+  const F = A.principal * A.floorRatio;
+  const C = V - F;
+  const E = C > 0 ? Math.min(V, A.multiplier * C) : 0;
+  const V_safe = V - E;
+
+  A.value = E * (1 + r_m) + V_safe * (1 + DAY_RATE);
+  A.history.push(A.value);
+  if (A.history.length > 240) A.history.shift();
+}
+
+function maybeNews(){
+  if (Math.random() > 0.10) return;
+  const s = G.stocks[Math.floor(Math.random() * G.stocks.length)];
+  const good = Math.random() < 0.5;
+  const mag = 0.01 + Math.random() * 0.03;
+  let np = s.price * (good ? 1 + mag : 1 - mag);
+  np = clamp(np, s.limitDown, s.limitUp);
+  s.price = np;
+  s.intraday[s.intraday.length - 1] = np;
+  if (np > s.high) s.high = np;
+  if (np < s.low)  s.low  = np;
+
+  const txt = (good ? GOOD_NEWS : BAD_NEWS)[Math.floor(Math.random() * GOOD_NEWS.length)];
+  newsText = `${good ? '📈' : '📉'}【${s.name}】${txt},盘中${good ? '急拉' : '跳水'} ${(mag * 100).toFixed(1)}%`;
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+function getStock(code){ return G.stocks.find(s => s.code === code); }
+
+function computeTotal(){
+  let mv = 0;
+  for (const code in G.positions){
+    const s = getStock(code);
+    if (s) mv += G.positions[code].shares * s.price;
+  }
+  return G.cash + G.bank.balance + G.agency.value + mv;
+}
+
+function render(){
+  renderTop();
+  renderStocks();
+  renderTrade();
+  renderBank();
+  renderAgency();
+  renderPositions();
+  renderTrades();
+  document.getElementById('newsBar').textContent = newsText;
+  renderChart();
+}
+
+function renderTop(){
+  let mv = 0;
+  for (const code in G.positions){
+    const s = getStock(code);
+    if (s) mv += G.positions[code].shares * s.price;
+  }
+  const total = G.cash + G.bank.balance + G.agency.value + mv;
+  const pnl = total - G.initial;
+
+  document.getElementById('s-cash').textContent   = fmt2(G.cash);
+  document.getElementById('s-bank').textContent   = fmt2(G.bank.balance);
+  document.getElementById('s-agency').textContent = fmt2(G.agency.value);
+  document.getElementById('s-mv').textContent     = fmt2(mv);
+  document.getElementById('s-total').textContent  = fmt2(total);
+  const el = document.getElementById('s-pnl');
+  el.textContent = (pnl >= 0 ? '+' : '') + fmt2(pnl);
+  el.className = pnl >= 0 ? 'up' : 'down';
+  document.getElementById('s-time').textContent =
+    `第${G.day}日 ${TIME_LABELS[Math.min(G.tick, TICKS_PER_DAY)]}`;
+}
+
+function renderStocks(){
+  document.getElementById('stockList').innerHTML = G.stocks.map(s => {
+    const chg = (s.price - s.prevClose) / s.prevClose * 100;
+    const cls = chg >= 0 ? 'up' : 'down';
+    return `<div class="stock-item ${s.code === selected ? 'active' : ''}" data-code="${s.code}">
+      <div>
+        <div class="si-name">${s.name}</div>
+        <div class="si-code">${s.code}</div>
+      </div>
+      <div class="si-right">
+        <div class="si-price ${cls}">${fmt2(s.price)}</div>
+        <div class="si-chg ${cls}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTrade(){
+  const s = getStock(selected);
+  const chg = (s.price - s.prevClose) / s.prevClose * 100;
+  const cls = chg >= 0 ? 'up' : 'down';
+
+  document.getElementById('chartName').textContent = `${s.name}  ${s.code}`;
+  document.getElementById('t-name').textContent = s.name;
+  document.getElementById('t-sub').textContent = s.code;
+
+  const priceEl = document.getElementById('t-price');
+  priceEl.textContent = fmt2(s.price);
+  priceEl.className = 'trade-price ' + cls;
+
+  const chgEl = document.getElementById('t-chg');
+  chgEl.textContent = `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%  ${chg >= 0 ? '▲' : '▼'}`;
+  chgEl.className = 'trade-chg ' + cls;
+
+  document.getElementById('t-quote').innerHTML = `
+    <div>昨收 <b>${fmt2(s.prevClose)}</b></div>
+    <div>今开 <b>${fmt2(s.open)}</b></div>
+    <div>现价 <b class="${cls}">${fmt2(s.price)}</b></div>
+    <div>最高 <b class="up">${fmt2(s.high)}</b></div>
+    <div>最低 <b class="down">${fmt2(s.low)}</b></div>
+    <div>涨停 <b class="up">${fmt2(s.limitUp)}</b></div>
+  `;
+
+  const pos = G.positions[s.code];
+  const maxBuy = Math.floor(G.cash / (s.price * 100 * 1.0003));
+  const maxSell = pos ? Math.floor(pos.shares / 100) : 0;
+  document.getElementById('t-hint').textContent =
+    `可买 ${Math.max(maxBuy, 0)} 手 · 可卖 ${maxSell} 手`;
+}
+
+function renderBank(){
+  document.getElementById('b-balance').textContent = fmt2(G.bank.balance);
+  document.getElementById('b-interest').textContent = '+' + fmt2(G.bank.interest);
+}
+
+function renderAgency(){
+  const A = G.agency;
+  const F = A.principal * A.floorRatio;
+  const C = A.value - F;
+  const E = A.principal > 0 ? Math.min(A.value, A.multiplier * Math.max(0, C)) : 0;
+  const pnl = A.value - A.principal;
+  const cls = pnl >= 0 ? 'up' : 'down';
+
+  document.getElementById('ag-value').textContent = fmt2(A.value);
+  document.getElementById('ag-principal').textContent = fmt2(A.principal);
+  const pnlEl = document.getElementById('ag-pnl');
+  pnlEl.textContent = (pnl >= 0 ? '+' : '') + fmt2(pnl);
+  pnlEl.className = cls;
+
+  document.getElementById('ag-floor').textContent = fmt2(F);
+  const pct = A.value > 0 ? (E / A.value * 100).toFixed(0) : '0';
+  document.getElementById('ag-exposure').textContent = `${fmt2(E)} (${pct}%)`;
+  document.getElementById('ag-fee').textContent = fmt2(A.totalFee);
+
+  const warn = document.getElementById('ag-warn');
+  warn.style.display = (A.principal > 0 && A.value < F) ? 'block' : 'none';
+
+  document.querySelectorAll('#floorSeg button').forEach(b =>
+    b.classList.toggle('active', Math.abs(parseFloat(b.dataset.floor) - A.floorRatio) < 1e-9));
+  document.querySelectorAll('#multSeg button').forEach(b =>
+    b.classList.toggle('active', parseInt(b.dataset.mult, 10) === A.multiplier));
+}
+
+function renderPositions(){
+  const el = document.getElementById('posList');
+  const codes = Object.keys(G.positions);
+  if (codes.length === 0){
+    el.innerHTML = '<div class="empty">暂无持仓</div>';
+    return;
+  }
+  el.innerHTML = codes.map(code => {
+    const pos = G.positions[code];
+    const s = getStock(code);
+    const value = pos.shares * s.price;
+    const cost = pos.shares * pos.cost;
+    const pnl = value - cost;
+    const pct = cost ? pnl / cost * 100 : 0;
+    const cls = pnl >= 0 ? 'up' : 'down';
+    return `<div class="pos-item">
+      <div class="pi-row1">
+        <span class="pi-name">${s.name}</span>
+        <span class="pi-pnl ${cls}">${pnl >= 0 ? '+' : ''}${fmt2(pnl)} (${pnl >= 0 ? '+' : ''}${pct.toFixed(2)}%)</span>
+      </div>
+      <div class="pi-row2">
+        <span>${pos.shares}股</span>
+        <span>成本 ${fmt2(pos.cost)}</span>
+        <span>现价 ${fmt2(s.price)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTrades(){
+  const el = document.getElementById('tradeList');
+  if (G.trades.length === 0){
+    el.innerHTML = '<div class="empty">暂无交易</div>';
+    return;
+  }
+  el.innerHTML = G.trades.slice(0, 80).map(t => `
+    <div class="trade-item">
+      <span class="t-day">D${t.day} ${t.time}</span>
+      <span class="${t.type === '买入' ? 'up' : 'down'}">${t.type}</span>
+      <span class="t-name">${t.name}</span>
+      <span>${t.shares}股</span>
+      <span class="t-price">${fmt2(t.price)}</span>
+    </div>`).join('');
+}
+
+/* =========================================================
+   图表
+   ========================================================= */
+function renderChart(){
+  const s = getStock(selected);
+  if (!s) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const W = rect.width, H = rect.height;
+  if (W < 20 || H < 20) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (canvas.width !== bw || canvas.height !== bh){
+    canvas.width = bw;
+    canvas.height = bh;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  if (chartMode === 'intraday') drawIntraday(s, W, H);
+  else drawDaily(s, W, H);
+}
+
+function drawIntraday(s, W, H){
+  const padL = 10, padR = 68, padT = 16, padB = 22;
+  const cw = W - padL - padR;
+  const ch = H - padT - padB;
+  const prev = s.prevClose;
+
+  let dev = Math.max(s.high - prev, prev - s.low, prev * 0.004);
+  dev *= 1.2;
+  const lo = prev - dev, hi = prev + dev;
+
+  const X = i => padL + (i / TICKS_PER_DAY) * cw;
+  const Y = v => padT + (1 - (v - lo) / (hi - lo)) * ch;
+
+  ctx.font = '11px ui-monospace, monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++){
+    const v = lo + (hi - lo) * i / 4;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y);
+    ctx.strokeStyle = '#1c222c'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#6b7280';
+    ctx.fillText(fmt2(v), padL + cw + 6, y);
+  }
+
+  const yPrev = Y(prev);
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, yPrev); ctx.lineTo(padL + cw, yPrev);
+  ctx.strokeStyle = 'rgba(150,155,170,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#8b93a3';
+  ctx.fillText('昨收', padL + 2, yPrev - 8);
+
+  const data = s.intraday;
+  const last = data[data.length - 1];
+  const up = last >= prev;
+  const color = up ? '#f23645' : '#089981';
+
+  const grad = ctx.createLinearGradient(0, padT, 0, padT + ch);
+  grad.addColorStop(0, up ? 'rgba(242,54,69,.25)' : 'rgba(8,153,129,.25)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.beginPath();
+  data.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)));
+  ctx.lineTo(X(data.length - 1), padT + ch);
+  ctx.lineTo(X(0), padT + ch);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  if (data.length > 1){
+    let sum = 0;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      sum += v;
+      const avg = sum / (i + 1);
+      i ? ctx.lineTo(X(i), Y(avg)) : ctx.moveTo(X(i), Y(avg));
+    });
+    ctx.strokeStyle = 'rgba(240,185,11,.8)'; ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  ctx.beginPath();
+  data.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)));
+  ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+
+  const lx = X(data.length - 1), ly = Y(last);
+  ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.beginPath(); ctx.arc(lx, ly, 6, 0, Math.PI * 2);
+  ctx.globalAlpha = .3; ctx.strokeStyle = color; ctx.stroke(); ctx.globalAlpha = 1;
+
+  ctx.fillStyle = '#5c6472';
+  ctx.textAlign = 'center';
+  [0, 6, 12, 18, 24].forEach(t => {
+    ctx.fillText(TIME_LABELS[t], padL + (t / TICKS_PER_DAY) * cw, padT + ch + 11);
+  });
+  ctx.textAlign = 'left';
+}
+
+function drawDaily(s, W, H){
+  const padL = 10, padR = 68, padT = 16, padB = 22;
+  const cw = W - padL - padR;
+  const ch = H - padT - padB;
+
+  const all = s.daily.concat([{ o: s.open, h: s.high, l: s.low, c: s.price }]);
+  const data = all.slice(-60);
+  const n = data.length;
+  if (!n) return;
+
+  let hi = -Infinity, lo = Infinity;
+  data.forEach(k => { if (k.h > hi) hi = k.h; if (k.l < lo) lo = k.l; });
+  const span = (hi - lo) || hi * 0.02;
+  hi += span * 0.08;
+  lo -= span * 0.08;
+
+  const slot = cw / n;
+  const bw = Math.max(1.5, slot * 0.62);
+  const X = i => padL + (i + 0.5) * slot;
+  const Y = v => padT + (1 - (v - lo) / (hi - lo)) * ch;
+
+  ctx.font = '11px ui-monospace, monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++){
+    const v = lo + (hi - lo) * i / 4;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y);
+    ctx.strokeStyle = '#1c222c'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#6b7280';
+    ctx.fillText(fmt2(v), padL + cw + 6, y);
+  }
+
+  if (n >= 5){
+    ctx.beginPath();
+    for (let i = 4; i < n; i++){
+      let sum = 0;
+      for (let j = i - 4; j <= i; j++) sum += data[j].c;
+      const ma = sum / 5;
+      i === 4 ? ctx.moveTo(X(i), Y(ma)) : ctx.lineTo(X(i), Y(ma));
+    }
+    ctx.strokeStyle = 'rgba(240,185,11,.75)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  data.forEach((k, i) => {
+    const x = X(i);
+    const rising = k.c >= k.o;
+    const col = rising ? '#f23645' : '#089981';
+    ctx.strokeStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(x, Y(k.h));
+    ctx.lineTo(x, Y(k.l));
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const y1 = Y(Math.max(k.o, k.c));
+    const y2 = Y(Math.min(k.o, k.c));
+    ctx.fillStyle = col;
+    ctx.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1));
+  });
+}
+
+/* =========================================================
+   交易
+   ========================================================= */
+function buy(){
+  const s = getStock(selected);
+  const lots = parseInt(document.getElementById('qty').value, 10);
+  if (!lots || lots <= 0) return toast('请输入有效的买入数量');
+
+  const shares = lots * 100;
+  const amount = shares * s.price;
+  const fee = Math.max(5, amount * 0.0003);
+  const total = amount + fee;
+  if (total > G.cash){
+    return toast(G.bank.balance > 0 || G.agency.value > 0
+      ? '现金不足,可先从银行或代理理财取款'
+      : '现金不足,无法买入');
+  }
+
+  G.cash -= total;
+  const pos = G.positions[s.code] || { shares: 0, cost: 0 };
+  const newShares = pos.shares + shares;
+  pos.cost = (pos.cost * pos.shares + total) / newShares;
+  pos.shares = newShares;
+  G.positions[s.code] = pos;
+
+  G.trades.unshift({
+    day: G.day, time: TIME_LABELS[Math.min(G.tick, TICKS_PER_DAY)],
+    type: '买入', name: s.name, price: s.price, shares, amount, fee
+  });
+
+  toast(`买入 ${s.name} ${shares} 股 @${fmt2(s.price)}(费 ${fmt2(fee)})`);
+  render();
+}
+
+function sell(){
+  const s = getStock(selected);
+  const pos = G.positions[s.code];
+  if (!pos || pos.shares === 0) return toast('当前没有该股票的持仓');
+
+  const lots = parseInt(document.getElementById('qty').value, 10);
+  if (!lots || lots <= 0) return toast('请输入有效的卖出数量');
+
+  let shares = lots * 100;
+  if (shares > pos.shares){
+    shares = pos.shares;
+    toast('卖出数量超过持仓,已改为全部卖出');
+  }
+
+  const amount = shares * s.price;
+  const fee = Math.max(5, amount * 0.0003) + amount * 0.001;
+  const net = amount - fee;
+
+  G.cash += net;
+  pos.shares -= shares;
+  if (pos.shares === 0) delete G.positions[s.code];
+
+  G.trades.unshift({
+    day: G.day, time: TIME_LABELS[Math.min(G.tick, TICKS_PER_DAY)],
+    type: '卖出', name: s.name, price: s.price, shares, amount, fee
+  });
+
+  toast(`卖出 ${s.name} ${shares} 股 @${fmt2(s.price)}(费 ${fmt2(fee)})`);
+  render();
+}
+
+/* =========================================================
+   银行
+   ========================================================= */
+function deposit(){
+  const amt = parseFloat(document.getElementById('bank-amt').value);
+  if (!amt || amt <= 0) return toast('请输入有效的存款金额');
+  if (amt > G.cash) return toast('现金不足,无法存入');
+  G.cash -= amt;
+  G.bank.balance += amt;
+  document.getElementById('bank-amt').value = '';
+  toast(`存入银行 ${fmt2(amt)} 元`);
+  render();
+}
+
+function withdraw(){
+  const amt = parseFloat(document.getElementById('bank-amt').value);
+  if (!amt || amt <= 0) return toast('请输入有效的取款金额');
+  if (amt > G.bank.balance) return toast('存款不足,无法取出');
+  G.bank.balance -= amt;
+  G.cash += amt;
+  document.getElementById('bank-amt').value = '';
+  toast(`从银行取出 ${fmt2(amt)} 元`);
+  render();
+}
+
+function depositAll(){
+  if (G.cash <= 0) return toast('没有可存入的现金');
+  const amt = G.cash;
+  G.bank.balance += amt;
+  G.cash = 0;
+  document.getElementById('bank-amt').value = '';
+  toast(`全部存入 ${fmt2(amt)} 元`);
+  render();
+}
+
+function withdrawAll(){
+  if (G.bank.balance <= 0) return toast('银行没有存款');
+  const amt = G.bank.balance;
+  G.cash += amt;
+  G.bank.balance = 0;
+  document.getElementById('bank-amt').value = '';
+  toast(`全部取出 ${fmt2(amt)} 元`);
+  render();
+}
+
+/* =========================================================
+   代理理财(CPPI)
+   ========================================================= */
+function agencyDeposit(){
+  const amt = parseFloat(document.getElementById('ag-amt').value);
+  if (!amt || amt <= 0) return toast('请输入有效的入金金额');
+  if (amt > G.cash) return toast('现金不足,无法入金');
+
+  G.cash -= amt;
+  G.agency.principal += amt;
+  G.agency.value += amt;
+  G.agency.history.push(G.agency.value);
+  document.getElementById('ag-amt').value = '';
+  toast(`入金 ${fmt2(amt)} 元至代理理财`);
+  render();
+}
+
+function agencyWithdraw(){
+  const amt = parseFloat(document.getElementById('ag-amt').value);
+  if (!amt || amt <= 0) return toast('请输入有效的出金金额');
+  const A = G.agency;
+  if (A.value <= 0) return toast('代理理财账户为空');
+
+  const X = Math.min(amt, A.value);
+  const fee = X * AGENCY_FEE;
+  const net = X - fee;
+  const ratio = X / A.value;
+
+  A.value -= X;
+  A.principal -= A.principal * ratio;
+  A.totalFee += fee;
+  G.cash += net;
+
+  if (A.value < 0.01){
+    A.principal = 0;
+    A.value = 0;
+  }
+
+  document.getElementById('ag-amt').value = '';
+  toast(`出金 ${fmt2(X)} 元,手续费 ${fmt2(fee)},到账 ${fmt2(net)}`);
+  render();
+}
+
+/* =========================================================
+   存档:加解密(严格对齐 AES256.html 的格式)
+   密文结构: [0]=0x01 版本 | [1..4]=迭代次数(大端) | [5..20]=salt | [21..32]=iv | [33..]=密文+tag
+   AAD = 前 33 字节, PBKDF2-SHA256 → AES-256-GCM
+   ========================================================= */
+async function deriveAesKey(password, salt, iterations){
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    'raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveKey']
+  );
+  return await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+async function encryptSaveBytes(plainBuffer){
+  const iterations = SAVE_ITERATIONS;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv   = crypto.getRandomValues(new Uint8Array(12));
+  const version  = new Uint8Array([0x01]);
+  const iterBytes = new Uint8Array(4);
+  new DataView(iterBytes.buffer).setUint32(0, iterations, false);
+
+  const aad = new Uint8Array(version.length + iterBytes.length + salt.length + iv.length);
+  let off = 0;
+  aad.set(version, off);   off += version.length;
+  aad.set(iterBytes, off); off += iterBytes.length;
+  aad.set(salt, off);      off += salt.length;
+  aad.set(iv, off);
+
+  const key = await deriveAesKey(SAVE_PASSWORD, salt, iterations);
+  const ctBuf = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, tagLength: 128, additionalData: aad },
+    key, plainBuffer
+  );
+  const ct = new Uint8Array(ctBuf);
+
+  const combined = new Uint8Array(aad.length + ct.length);
+  combined.set(aad, 0);
+  combined.set(ct, aad.length);
+  return combined;
+}
+
+async function decryptSaveBytes(buf){
+  if (buf.length < 33 + 16) throw new Error('文件长度不足,可能已损坏');
+  if (buf[0] !== 0x01) throw new Error('不支持的密文版本(应为 0x01)');
+
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const iterations = view.getUint32(1, false);
+  if (iterations < 1) throw new Error('迭代次数异常');
+
+  const salt = buf.slice(5, 21);
+  const iv   = buf.slice(21, 33);
+  const aad  = buf.slice(0, 33);
+  const ct   = buf.slice(33);
+
+  const key = await deriveAesKey(SAVE_PASSWORD, salt, iterations);
+  try {
+    return await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv, tagLength: 128, additionalData: aad },
+      key, ct
+    );
+  } catch (e) {
+    throw new Error(`解密失败:密码应为 123456,或文件已损坏`);
+  }
+}
+
+/* 打包 / 解包游戏状态 */
+function packState(){
+  return { v: 1, savedAt: Date.now(), selected, state: G };
+}
+
+function unpackState(obj){
+  if (obj && obj.state && Array.isArray(obj.state.stocks)){
+    return { state: obj.state, selected: obj.selected || null };
+  }
+  if (obj && Array.isArray(obj.stocks)){
+    return { state: obj, selected: null };
+  }
+  throw new Error('存档内容不是有效的炒股模拟器存档');
+}
+
+function applySave(obj){
+  const { state, selected: sel } = unpackState(obj);
+  stopAuto();
+  G = state;
+
+  // 兼容旧存档缺字段
+  G.bank     = G.bank     || { balance: 0, interest: 0 };
+  G.agency   = G.agency   || { principal:0, value:0, floorRatio:.95, multiplier:3, history:[], totalFee:0 };
+  G.positions= G.positions|| {};
+  G.trades   = G.trades   || [];
+
+  if (sel && G.stocks.some(s => s.code === sel)) selected = sel;
+  if (!G.stocks.some(s => s.code === selected)) selected = G.stocks[0].code;
+
+  render();
+  toast(`已读取:第 ${G.day} 日 · 总资产 ${fmt2(computeTotal())}`);
+}
+
+function totalOfState(state){
+  let mv = 0;
+  for (const c in (state.positions || {})){
+    const s = (state.stocks || []).find(x => x.code === c);
+    if (s) mv += state.positions[c].shares * s.price;
+  }
+  return (state.cash || 0)
+       + ((state.bank && state.bank.balance) || 0)
+       + ((state.agency && state.agency.value) || 0)
+       + mv;
+}
+
+/* 本地槽位:保存 / 读取 */
+function saveToLocal(slot){
+  try {
+    const packed = packState();
+    localStorage.setItem(LS_STATE(slot), JSON.stringify(packed));
+    localStorage.setItem(LS_META(slot), JSON.stringify({
+      savedAt: packed.savedAt,
+      day: G.day,
+      total: computeTotal(),
+    }));
+    toast(`已保存到槽位 ${slot}`);
+    renderSaveSlots();
+  } catch (e) {
+    toast('保存失败:' + e.message);
+  }
+}
+
+function loadFromLocal(slot){
+  let raw;
+  try { raw = localStorage.getItem(LS_STATE(slot)); } catch (e) { return toast('无法访问本地存储'); }
+  if (!raw) return toast(`槽位 ${slot} 是空的`);
+  try {
+    applySave(JSON.parse(raw));
+  } catch (e) {
+    toast('读取失败:' + e.message);
+  }
+}
+
+function getSlotMeta(slot){
+  try {
+    const raw = localStorage.getItem(LS_META(slot));
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+/* 下载二进制文件 */
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* 导出 .aes */
+async function exportAes(slot){
+  try {
+    toast('正在加密导出...');
+    const json = JSON.stringify(packState());
+    const plain = new TextEncoder().encode(json);
+    const combined = await encryptSaveBytes(plain);
+
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const ts = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+
+    downloadBlob(
+      new Blob([combined], { type: 'application/octet-stream' }),
+      `stock_slot${slot}_${ts}.json.aes`
+    );
+    toast(`已导出槽位 ${slot} 的 .aes 文件`);
+  } catch (e) {
+    toast('导出失败:' + e.message);
+  }
+}
+
+/* 导入 .aes */
+async function importAesFile(file){
+  try {
+    toast('正在解密导入...');
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const plainBuf = await decryptSaveBytes(buf);
+    const text = new TextDecoder().decode(plainBuf);
+    const obj = JSON.parse(text);
+
+    applySave(obj);
+
+    // 顺便把这个存档也写进对应本地槽位
+    try {
+      const { state } = unpackState(obj);
+      const packed = { v: 1, savedAt: Date.now(), selected, state };
+      localStorage.setItem(LS_STATE(importSlot), JSON.stringify(packed));
+      localStorage.setItem(LS_META(importSlot), JSON.stringify({
+        savedAt: packed.savedAt,
+        day: state.day,
+        total: totalOfState(state),
+      }));
+    } catch (e) { /* localStorage 失败不影响导入 */ }
+
+    renderSaveSlots();
+    toast(`已从 ${file.name} 导入到槽位 ${importSlot}`);
+  } catch (e) {
+    toast('导入失败:' + e.message);
+  }
+}
+
+/* 渲染槽位卡片 */
+function renderSaveSlots(){
+  const el = document.getElementById('saveSlots');
+  el.innerHTML = Array.from({ length: SAVE_SLOTS }, (_, idx) => {
+    const slot = idx + 1;
+    const m = getSlotMeta(slot);
+    const has = !!m;
+    const info = has
+      ? `第 ${m.day} 日 · 总资产 ${fmt2(m.total)} · ${new Date(m.savedAt).toLocaleString('zh-CN')}`
+      : '空槽位';
+    return `<div class="slot">
+      <div class="slot-head">
+        <span>槽位 ${slot}</span>
+        <span class="slot-tag ${has ? 'has' : ''}">${has ? '已保存' : '空'}</span>
+      </div>
+      <div class="slot-info">${info}</div>
+      <div class="slot-btns">
+        <button class="btn" data-act="save"   data-slot="${slot}">保存</button>
+        <button class="btn" data-act="load"   data-slot="${slot}" ${has ? '' : 'disabled'}>读取</button>
+        <button class="btn" data-act="export" data-slot="${slot}">导出.aes</button>
+        <button class="btn" data-act="import" data-slot="${slot}">导入.aes</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openSaveModal(){
+  renderSaveSlots();
+  document.getElementById('saveOverlay').classList.add('active');
+}
+function closeSaveModal(){
+  document.getElementById('saveOverlay').classList.remove('active');
+}
+
+/* =========================================================
+   UI 交互
+   ========================================================= */
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+function stopAuto(){
+  autoOn = false;
+  clearTimeout(autoTimer);
+  autoTimer = null;
+  const b = document.getElementById('btn-auto');
+  if (b) b.textContent = '▶ 自动';
+}
+
+function startAuto(){
+  if (autoOn) return;
+  autoOn = true;
+  document.getElementById('btn-auto').textContent = '⏸ 暂停';
+  autoLoop();
+}
+
+function autoLoop(){
+  if (!autoOn) return;
+  advanceTick();
+  autoTimer = setTimeout(autoLoop, tickDelay);
+}
+
+document.getElementById('stockList').addEventListener('click', e => {
+  const item = e.target.closest('.stock-item');
+  if (!item) return;
+  selected = item.dataset.code;
+  render();
+});
+
+document.getElementById('modeSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  chartMode = btn.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('active', b === btn));
+  renderChart();
+});
+
+document.getElementById('speedSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  tickDelay = parseInt(btn.dataset.speed, 10);
+  document.querySelectorAll('#speedSeg button').forEach(b => b.classList.toggle('active', b === btn));
+});
+
+document.querySelectorAll('[data-frac]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const s = getStock(selected);
+    const frac = parseFloat(btn.dataset.frac);
+    const budget = G.cash * frac * 0.999;
+    const lots = Math.floor(budget / (s.price * 100));
+    document.getElementById('qty').value = Math.max(lots, 1);
+  });
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const target = tab.dataset.tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+    document.getElementById('tab-bank').style.display = target === 'bank' ? '' : 'none';
+    document.getElementById('tab-agency').style.display = target === 'agency' ? '' : 'none';
+  });
+});
+
+document.getElementById('floorSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  G.agency.floorRatio = parseFloat(btn.dataset.floor);
+  renderAgency();
+});
+
+document.getElementById('multSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  G.agency.multiplier = parseInt(btn.dataset.mult, 10);
+  renderAgency();
+});
+
+document.getElementById('btn-buy').addEventListener('click', buy);
+document.getElementById('btn-sell').addEventListener('click', sell);
+document.getElementById('btn-next').addEventListener('click', () => { if (!autoOn) advanceTick(); });
+document.getElementById('btn-auto').addEventListener('click', () => autoOn ? stopAuto() : startAuto());
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (confirm('确定重新开始吗?当前进度将丢失(已保存的槽位不受影响)。')) newGame();
+});
+
+document.getElementById('btn-deposit').addEventListener('click', deposit);
+document.getElementById('btn-withdraw').addEventListener('click', withdraw);
+document.getElementById('btn-dep-all').addEventListener('click', depositAll);
+document.getElementById('btn-wd-all').addEventListener('click', withdrawAll);
+
+document.getElementById('btn-ag-in').addEventListener('click', agencyDeposit);
+document.getElementById('btn-ag-out').addEventListener('click', agencyWithdraw);
+
+/* 存档相关 */
+document.getElementById('btn-save').addEventListener('click', openSaveModal);
+document.getElementById('saveClose').addEventListener('click', closeSaveModal);
+document.getElementById('saveOverlay').addEventListener('click', e => {
+  if (e.target.id === 'saveOverlay') closeSaveModal();
+});
+
+document.getElementById('saveSlots').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const slot = parseInt(btn.dataset.slot, 10);
+  const act = btn.dataset.act;
+  if (act === 'save') saveToLocal(slot);
+  else if (act === 'load') loadFromLocal(slot);
+  else if (act === 'export') exportAes(slot);
+  else if (act === 'import'){
+    importSlot = slot;
+    const inp = document.getElementById('saveFileInput');
+    inp.value = '';
+    inp.click();
+  }
+});
+
+document.getElementById('saveFileInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  await importAesFile(file);
+});
+
+/* 回车 */
+document.getElementById('bank-amt').addEventListener('keydown', e => {
+  if (e.key === 'Enter') deposit();
+});
+document.getElementById('ag-amt').addEventListener('keydown', e => {
+  if (e.key === 'Enter') agencyDeposit();
+});
+document.getElementById('qty').addEventListener('keydown', e => {
+  if (e.key === 'Enter') buy();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (document.getElementById('saveOverlay').classList.contains('active')){
+    if (e.key === 'Escape') closeSaveModal();
+    return;
+  }
+  if (e.code === 'Space'){ e.preventDefault(); autoOn ? stopAuto() : startAuto(); }
+  if (e.key === 'ArrowRight'){ e.preventDefault(); if (!autoOn) advanceTick(); }
+});
+
+window.addEventListener('resize', () => { if (G) renderChart(); });
+
+/* 启动 */
+requestAnimationFrame(() => {
+  newGame();
+  requestAnimationFrame(renderChart);
+});
+</script>
+</body>
+</html>
