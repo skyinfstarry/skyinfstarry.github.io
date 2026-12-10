@@ -3047,15 +3047,16 @@ function downloadBlob(blob, filename){
 async function exportAes(slot){
   try {
     toast('正在加密导出...');
-    /* 导出为 .txt.aes:解密后即得 .txt(格式化 JSON 纯文本,可直接打开查看) */
+    /* 与切水果档统一命名格式:stock_save_slot{N(1基)}_{时间戳}.aes
+       明文为格式化 JSON(解密工具输出 .txt 可直接阅读) */
     const json = JSON.stringify(packState(), null, 2);
     const plain = new TextEncoder().encode(json);
     const combined = await encryptSaveBytes(plain);
     const d = new Date();
     const pad = n => String(n).padStart(2, '0');
     const ts = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-    downloadBlob(new Blob([combined], { type: 'application/octet-stream' }), `stock_slot${slot}_${ts}.txt.aes`);
-    toast(`已导出槽位 ${slot}(stock_slot${slot}_${ts}.txt.aes,密码 123456,解密后为 txt)`);
+    downloadBlob(new Blob([combined], { type: 'application/octet-stream' }), `stock_save_slot${slot + 1}_${ts}.aes`);
+    toast(`已导出槽位 ${slot + 1}(stock_save_slot${slot + 1}_${ts}.aes,密码 123456)`);
   } catch (e) { toast('导出失败:' + e.message); }
 }
 async function importAesFile(file){

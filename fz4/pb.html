@@ -194,6 +194,7 @@ canvas{ position:fixed;inset:0;width:100%;height:100%; display:block;z-index:1; 
     <div class="lab">BEST</div>
     <div id="best">—</div>
     <div id="hudbtns">
+      <button class="ibtn" id="btnSlots" title="存档">💾</button>
       <button class="ibtn" id="btnGear" title="设置">⚙</button>
       <button class="ibtn" id="btnShop" title="商店">🛒</button>
       <button class="ibtn" id="btnLevel" title="关卡">🚩</button>
@@ -218,6 +219,7 @@ canvas{ position:fixed;inset:0;width:100%;height:100%; display:block;z-index:1; 
 <div id="overlay"><div id="ovbox"></div></div>
 <div id="modal"><div id="mobox"></div></div>
 <script>
+
 'use strict';
 /* ============ 错误面板 ============ */
 const errBox = document.getElementById('err');
@@ -258,10 +260,23 @@ const CFG = {
   dieT:1.2, checkGap:200,
   pitDepth:2.5, lavaY:2.0, pitW:4, rampLen:2, rampTan:0.1763, beltAcc:2,
   snapMax:0.3,     /* 【修28】落地/钳制最大瞬移距离：超过视为深陷（坑壁内），不钳 */
-  facLim:0.2,      /* 工厂限时 = 距离 × 0.2 */
+  facLim:0.1,      /* 工厂限时 = 距离 × 0.1（与普通关一致） */
   beltLayer:-4,    /* "在二层带上"统一阈值（带只在平台 -5 层） */
-  vehBwdAcc:0.4,   /* 【新】载具后退加速度 = 前进的 40% */
-  vehBwdTop:0.3,   /* 【新】载具后退极速 = 前进的 30% */
+  rampBeltAcc:15,   /* 【斜坡传送带】坡带加速度：带区=坡前 4m 助跑+坡身，行走进场也能拉满带速 25（起飞跨过整组铁水坑） */
+  brakeK:4.5,     /* 【空格刹停】按住空格的载具制动率（≈1s 内 15 m/s→0.2）；触控/鼠标暂不支持 */
+  vehBwdAcc:0.6,   /* 载具后退加速度 = 前进的 60% */
+  vehBwdTop:0.5,   /* 载具后退极速 = 前进的 50% */
+  /* ---- 泳池（第五章）---- */
+  poolDragK:16.7,  /* 水阻力系数 = 空气 0.02 × 833（真实水/空气密度比，1000 kg/m³）全身统一 */
+  poolBuoy:0.90,   /* ρ水/ρ人 = 0.90 → 人比水沉 11%：净沉力 0.1g（沉浮关系不随密度加倍而变） */
+  poolMult:2.0736, /* 金币倍率 = 工厂 1.728 × 1.2 */
+  poolLim:0.1,     /* 限时 = 距离 × 0.1（与普通关一致） */
+  poolLip:0.3, poolLipW:1.5,  /* 【池边小突起】高 0.3m（≈池深/7）· 半波宽 1.5m，两边对称 */
+  poolW:32, poolDepth:2.2, poolGap:100,  /* 池宽 32m（≤100M 关用 16m）· 深 2.2m · 间距 100m（生成密度 ×2：用户澄清指生成频率） */
+  ballBuoy:3.33,  /* 泡泡球浮力比重=3.33：平衡点恰好 30% 没水（70% 露在水面之上） */
+  ballWaterDrag:4.5, /* 泳球水平水阻（按漫水比例 f 折算）：无桨叶贴水划 ~2.5 m/s */
+  ballWaterDamp:5,   /* 泡球垂直波阻：球体出入水的兴波阻尼（真实球垂直方向阻尼远大于水平拖曳），保 30% 没水稳态；水平水阻仍按真实 833× */
+  padMult:2.0,    /* 【桨叶升级】水里向前蹬推力倍率 ×2（船速 ~5 m/s）；平地完全无变化 */
   /* 10° 起跳坡 · 铁水坑宽 4m · 铁水液面在坑深 2.0m（lavaY），碰到才死 · 掉坑撞壁不弹回 */
 };
 
@@ -276,9 +291,10 @@ const CHAPTERS = [
   { name:'第二章 · 跨栏', hurdle:true, levels:LEVEL_DIST },
   { name:'第三章 · 山丘', hills:true, levels:LEVEL_DIST },
   { name:'第四章 · 工厂', factory:true, levels:LEVEL_DIST },
+  { name:'第五章 · 泳池', pool:true, levels:LEVEL_DIST },
 ];
 const LEVELS = [];
-CHAPTERS.forEach((c,ci)=>c.levels.forEach((lv,li)=>LEVELS.push({dist:lv.dist,name:lv.name,ch:ci,idx:li,hurdle:!!c.hurdle,hills:!!c.hills,factory:!!c.factory})));
+CHAPTERS.forEach((c,ci)=>c.levels.forEach((lv,li)=>LEVELS.push({dist:lv.dist,name:lv.name,ch:ci,idx:li,hurdle:!!c.hurdle,hills:!!c.hills,factory:!!c.factory,pool:!!c.pool})));
 const IDX_3KM = 5;
 
 /* ============ 道具 / 载具 / 升级 & 存档 ============ */
@@ -287,20 +303,23 @@ const ITEMS = {
   mine:{ name:'地雷', price:500, icon:'💥', desc:'放置在身前脚下，踩中后向上向前炸飞。电脑按 2 放置，触屏点右侧图标。工厂里可以借地雷跳过铁水坑。' }
 };
 const VEHICLES = {
-  bubble:{ name:'泡泡球', price:3000, icon:'🫧', desc:'钻进大泡泡里跑：点一下蹬一整圈（腿走完 swing→hunt→push 才接受下一次点击，中途再按无效），交替按 A/D 保持节奏。极速约 15 m/s（线性阻尼 + 滚阻平衡）。速度低于 5 m/s 时才能穿上；移动中随时可点出。山丘图里高速冲坡顶会真的飞出去。工厂里：掉进铁水坑碰到铁水=死（复活后载具保留）。' },
-  skate:{ name:'滑板', price:8000, icon:'🛹', desc:'左脚站板，右脚蹬地：按 A 或按 D 都是右脚蹬地加速（交替按或长按蹬得更快）。极速约 25 m/s（风阻＋轴承摩擦）。速度低于 5 m/s 才能跳上板；随时可跳下，动量保留。人板一体焊死：骑手就是那具真布娃娃（和人类模式同一套身体），双脚焊在板面永不脱落（蹬地瞬间除外——脚会做出离板踩地的动画，但不参与物理）。滑板 360° 无死角自由旋转，空中蹬地仍有效（力度为地面的 0.3 倍）并带板转体。商店里有两级升级。工厂里：碰到铁水=死（复活后载具保留），借 10° 起跳坡飞过去。' },
+  bubble:{ name:'泡泡球', price:3000, icon:'🫧', desc:'钻进大泡泡里跑：点一下蹬一整圈（腿走完 swing→hunt→push 才接受下一次点击，中途再按无效），交替按 A/D 保持节奏。极速约 15 m/s（线性阻尼 + 滚阻平衡）。速度低于 5 m/s 时才能穿上；移动中随时可点出。山丘图里高速冲坡顶会真的飞出去。工厂里：掉进铁水坑碰到铁水=死（复活后载具保留）。泳池里：泡泡只沉 30% 在水下（球心稳在水面上方），照常蹬腿划水过池；商店可加装「活动桨叶」：水里向前蹬推力 ×2，平地毫无变化。长按=左右脚一起轮流蹬（点一下仍是单脚蹬一整圈）；电脑端按住空格=刹停。' },
+  skate:{ name:'滑板', price:8000, icon:'🛹', desc:'左脚站板，右脚蹬地：按 A 或按 D 都是右脚蹬地加速（交替按或长按蹬得更快）。极速约 25 m/s（风阻＋轴承摩擦）。速度低于 5 m/s 才能跳上板；随时可跳下，动量保留。人板一体焊死：骑手就是那具真布娃娃（和人类模式同一套身体），双脚焊在板面永不脱落（蹬地瞬间除外——脚会做出离板踩地的动画，但不参与物理）。滑板 360° 无死角自由旋转，空中蹬地仍有效（力度为地面的 0.3 倍）并带板转体。商店里有两级升级。工厂里：碰到铁水=死（复活后载具保留），借 10° 起跳坡飞过去。泳池里：水阻大，贴池底蹬地滚出去（慢）。电脑端按住空格=刹停。' },
 };
 const UPGRADES = {
   wing1:{ name:'尾翼与前翼', price:3000, icon:'🪽', req:null, desc:'给滑板加装前翼与尾翼：极速 +10%，下压力 +20%——在山丘图冲坡不容易飞起来。' },
   bearing2:{ name:'更好的轴承与副翼', price:5000, icon:'⚙️', req:'wing1', desc:'陶瓷轴承＋副翼套件：蹬地加速度 +10%，极速再 +30%（总极速约为基础的 1.43 倍）。需要先安装「尾翼与前翼」。' },
 };
+const BALL_UPGRADES = {
+  pad:{ name:'活动桨叶', price:3000, icon:'🌀', req:null, desc:'泡泡球外圈加装 6 片活动弧形桨叶（随球一起转）：平地上跑毫无区别；一进水里，蹬腿就是划桨——向前蹬的推力 ×2，泡泡贴着水面滑走。' },
+};
 const SAVE_KEY = 'dash100saveV3';
 let SAVE = {
   gold:0, unlockedSet:[0], items:{bomb:0,mine:0},
   vehicles:{bubble:false,skate:false}, vehicleOn:{bubble:false,skate:false},
-  upgrades:{wing1:false,bearing2:false},
+  upgrades:{wing1:false,bearing2:false,pad:false},
   bests:{}, lastLevel:0,
-  volume:1, vehCtl:'classic', vehDrive:false,   /* 【新】音量 / 载具控制模式 / 前后键位解锁 */
+  volume:1, vehCtl:'classic', vehDrive:false, rcNoConfirm:false,   /* 音量 / 载具控制模式 / 前后键位解锁 / R 免确认立即重开 */
 };
 let levelIndex = 0;
 let distTarget = LEVELS[0].dist;
@@ -317,11 +336,12 @@ function loadSave(){
     SAVE.items = Object.assign({bomb:0,mine:0}, o.items||{});
     SAVE.vehicles = Object.assign({bubble:false,skate:false}, o.vehicles||{});
     SAVE.vehicleOn = Object.assign({bubble:false,skate:false}, o.vehicleOn||{});
-    SAVE.upgrades = Object.assign({wing1:false,bearing2:false}, o.upgrades||{});
+    SAVE.upgrades = Object.assign({wing1:false,bearing2:false,pad:false}, o.upgrades||{});
     SAVE.bests = o.bests||{};
     SAVE.lastLevel = Math.max(0, Math.min(LEVELS.length-1, o.lastLevel|0));
     SAVE.volume = (typeof o.volume==='number' && o.volume>=0 && o.volume<=1) ? o.volume : 1;
     SAVE.vehCtl = (o.vehCtl==='fwd') ? 'fwd' : 'classic';
+    SAVE.rcNoConfirm = !!o.rcNoConfirm;
     SAVE.vehDrive = !!o.vehDrive;
     if(Array.isArray(o.unlockedSet)){
       SAVE.unlockedSet = [...new Set(o.unlockedSet.filter(i=>Number.isInteger(i)&&i>=0&&i<LEVELS.length))];
@@ -477,11 +497,11 @@ function collideGround(p,dt){
   const vx=p.x-p.px, vy=p.y-p.py;
   p.y=g0;
   /* "在二层带上"统一阈值：带只在平台层（g0<CFG.beltLayer），只加速不削速 */
-  const belt=(factory && g0<CFG.beltLayer)?beltAt(p.x):0;
+  const belt=factory?(g0<CFG.beltLayer?beltAt(p.x):rampBeltAt(p.x)):0;
   /* bite 咬合摩擦：普通地面每次触地削 21% 水平速度；
      带上例外——vx>=belt（超速踩带）不咬，维持"带只加速不削速" */
   let nvx = belt>0
-    ? ((vx<belt) ? vx+Math.min(CFG.beltAcc*dt, belt-vx) : vx)
+    ? ((vx<belt) ? vx+Math.min((g0>=CFG.beltLayer?CFG.rampBeltAcc:CFG.beltAcc)*dt, belt-vx) : vx)
     : vx*(1-CFG.bite);
   if(vy>0){
     p.py=g0+vy*CFG.rest;
@@ -516,12 +536,14 @@ function upright(dt){
 function standMuscle(dt,targetHip){
   for(const leg of [legL,legR]){
     const f=leg.foot;
-    const sup=(factory?supportAt(f.x,f.y):0);
+    /* 【泳池】poolSpans 非空=泳池章：与工厂同样查真实支撑——否则池上还按世界 0 线托髋=水上漂 */
+    const sup=((factory||poolSpans)?supportAt(f.x,f.y):0);
     if(f.y < sup+f.gy-0.03) continue;
     if(Math.abs(hip.x-f.x) > CFG.standFootMax) continue;
     const vyh=(hip.y-hip.py)/dt;
-    /* 【修31】工厂里目标髋高=支撑面-0.86：乘电梯/站二层平台时站立肌不再恒关闭（原世界-0.86 在高处恒负→钳 0→身体垮在电梯上只能蠕动） */
-    const tgt = factory ? (sup-0.86) : targetHip;
+    /* 【修31】目标髋高跟随支撑面（sup-0.86）：乘电梯/站二层平台时站立肌不再恒关闭（原世界-0.86 在高处恒负→钳 0→身体垮在电梯上只能蠕动）；
+       【修A·白盒】泳池池底同病：工厂修了、池底没修——tgt 恒世界-0.86 在池底(2.2)恒正→站立肌恒饱和上拉，静立实测髋 1.19≠自然 1.32 */
+    const tgt = (factory||poolSpans) ? (sup-0.86) : targetHip;
     let aUp=(hip.y-tgt)*CFG.standKp + vyh*CFG.standKd;
     aUp=Math.max(0, Math.min(aUp, CFG.standAmax));
     if(aUp<=0) continue;
@@ -535,7 +557,7 @@ function legSpring(dt,gain,forceGround=false){
     if(leg.phase==='swing' && leg.t>CFG.swingT*0.45) continue;
     const f=leg.foot;
     if(!forceGround){
-      const sup=(factory?supportAt(f.x,f.y):0);
+      const sup=((factory||poolSpans)?supportAt(f.x,f.y):0);
       if(f.y < sup+f.gy-0.03) continue;
     }
     if(f.y-hip.y < CFG.springMinHip) continue;
@@ -614,9 +636,19 @@ function armDrive(dt){
 }
 function muscles(dt){
   for(const p of pts){
-    p.ay+=CFG.g;
+    /* 【泳池】入水后：重力被浮力抵掉 90%（人比水沉 11%，净沉力 0.1g）；
+       水阻=空气×833（真实水/空气密度比）：大速度入水时 k·v·dt>1，显式欧拉会数值爆（NaN），
+       改成解析指数衰减（=精确解），系数不变 */
+    const inW=waterAt(p.x,p.y);
+    p.ay += inW ? CFG.g*(1-CFG.poolBuoy) : CFG.g;
     const vx=(p.x-p.px)/dt, vy=(p.y-p.py)/dt, sp=Math.hypot(vx,vy);
-    p.ax-=CFG.dragK*sp*vx; p.ay-=CFG.dragK*sp*vy;
+    if(inW){
+      const d=Math.exp(-CFG.poolDragK*sp*dt);
+      p.px=p.x-vx*d*dt;
+      p.py=p.y-vy*d*dt;
+    }else{
+      p.ax-=CFG.dragK*sp*vx; p.ay-=CFG.dragK*sp*vy;
+    }
   }
   if(gameState==='ready'||gameState==='run'){
     upright(dt);
@@ -638,6 +670,21 @@ function bodyCenterX(){
    山丘地形（第三章）
    ================================================================ */
 let terrain=null;
+let poolSpans=null;   /* 泳池章：[{x0,x1}] 水域 x 范围（水面 = 世界 0 线，池内地形下凹） */
+let terrainSeed=0;
+function freshTerrainSeed(){
+  /* 【随机生成】山丘/工厂/泳池每次建图都换种子；localStorage.terrainSeed 钉死可复现（测试/QA 用），删掉即恢复随机 */
+  try{
+    const pin=(typeof localStorage!=='undefined')?localStorage.getItem('terrainSeed'):null;
+    if(pin!==null && pin!=='' && !isNaN(parseInt(pin,10))) return parseInt(pin,10);
+  }catch(e){}
+  return (Math.random()*4294967296)>>>0;
+}
+function waterAt(x,y){
+  if(!poolSpans || y<=0) return false;   /* 水面 = 世界 0 线；y>0（地面以下）才是水里 */
+  for(const w of poolSpans){ if(x>=w.x0 && x<=w.x1) return true; }
+  return false;
+}
 function mulberry32(a){
   return function(){
     a|=0; a=a+0x6D2B79F5|0;
@@ -650,15 +697,57 @@ const HILL_SLOPE_CAP=1.55;
 const HILL_SLOPE_HARD=1.65;
 function buildTerrain(){
   const lv=LEVELS[levelIndex];
-  if(!lv.hills){
+  if(!lv.hills && !lv.pool){
     terrain=null;
+    poolSpans=null;
     if(!LEVELS[levelIndex].factory){
       trackbarEl.style.visibility='visible';
       groundbar.style.visibility='visible';
     }
     return;
   }
-  const rng=mulberry32(4242+levelIndex*104729);
+  if(lv.pool){
+    /* 泳池章：平地 + 随机布池「余弦凹陷」——起点 18~55m 随机、间距 100m×(0.8~1.2) 随机，密度均值不变 */
+    terrainSeed=freshTerrainSeed();
+    const rngP=mulberry32((terrainSeed^0x9E3779B9)>>>0);
+    const dx=1, x0=-40;
+    const n=Math.ceil((distTarget+120-x0)/dx)+1;
+    const hs=new Array(n).fill(0);
+    const xi=wx=>Math.round((wx-x0)/dx);
+    const PW=(lv.dist<=100?16:CFG.poolW), PD=CFG.poolDepth;  /* 小关卡配 16m 池（10m 会被高速跑者整池飞越）；≥400M 用 32m 长池 */
+    poolSpans=[];
+    /* 【池边小突起】两边对称半余弦唇：峰高 poolLip 在池沿 x0/x1，外沿落到 0 —— 入池先上一道小坎，出池也要翻它 */
+    const LIP=CFG.poolLip, LIPW=CFG.poolLipW;
+    /* 【随机生成】首池起点随机（小关卡钳到必能容下首池），后续间距 poolGap×(0.8~1.2) 抖动 */
+    let px=Math.round(18+rngP()*Math.max(1, Math.min(37, distTarget-8-PW-18)));   /* 取整：池沿与 1m 地形网格对齐，突起峰值不被量化 */
+    while(px+PW<distTarget-8){
+      poolSpans.push({x0:px,x1:px+PW});
+      const i0=Math.max(0,xi(px-LIPW)), i1=Math.min(n-1,xi(px+PW+LIPW));
+      for(let i=i0;i<=i1;i++){
+        const wx=x0+i*dx;
+        const t=(wx-px)/PW;           /* 0→1 横过泳池 */
+        const dip=(wx>=px&&wx<=px+PW)?PD*0.5*(1-Math.cos(2*Math.PI*t)):0;  /* 余弦池底：两端齐平、中间最深。hs 存负深度 → terrainY(=-hs) 为正 = 低于地面（y 正方向朝下） */
+        hs[i]=Math.min(hs[i],-dip);
+        let lip=0;
+        if(wx>=px-LIPW&&wx<=px) lip=LIP*0.5*(1+Math.cos(Math.PI*(px-wx)/LIPW));
+        else if(wx>=px+PW&&wx<=px+PW+LIPW) lip=LIP*0.5*(1+Math.cos(Math.PI*(wx-(px+PW))/LIPW));
+        if(lip>0) hs[i]=Math.max(hs[i],lip);
+      }
+      px=Math.round(px+CFG.poolGap*(0.8+rngP()*0.4));
+    }
+    for(let i=0;i<n;i++){
+      const wx=x0+i*dx;
+      if(wx<=6) hs[i]=0;
+      else if(wx<14){ const u=(wx-6)/8; hs[i]*=u*u*(3-2*u); }
+    }
+    terrain={x0,dx,h:hs};
+    trackbarEl.style.visibility='hidden';
+    groundbar.style.visibility='hidden';
+    return;
+  }
+  poolSpans=null;
+  terrainSeed=freshTerrainSeed();
+  const rng=mulberry32(terrainSeed);   /* 【随机生成】每次建图新种子 */
   const dx=1, x0=-40;
   const n=Math.ceil((distTarget+120-x0)/dx)+1;
   const hs=new Array(n).fill(0);
@@ -786,6 +875,16 @@ function beltAt(x){
   }
   return 0;
 }
+function rampBeltAt(x){
+  /* 【斜坡传送带】带区 = 坡前 4m 助跑 + 坡身（坡在 pits 正前方，正好当起飞跑道） */
+  if(!factory) return 0;
+  for(const r of factory.ramps){
+    if(r.x1<x) continue;
+    if(r.x0-4>x) break;
+    return CFG.facBeltV;
+  }
+  return 0;
+}
 function buildFactory(){
   const lv=LEVELS[levelIndex];
   if(!lv.factory){
@@ -798,7 +897,8 @@ function buildFactory(){
   }
   trackbarEl.style.visibility='hidden';
   groundbar.style.visibility='hidden';
-  const rng=mulberry32(9021+levelIndex*104729);
+  terrainSeed=freshTerrainSeed();
+  const rng=mulberry32(terrainSeed);   /* 【随机生成】每次建图新种子（模块间距/平台宽/坑数全随机） */
   factory={plats:[],conveyors:[],elevs:[],pits:[],ramps:[],signs:[],checks:[0],anim:0};
   const EW=CFG.elevW, HW=EW/2;
   let x=12, guard=0;
@@ -833,6 +933,9 @@ function buildFactory(){
     }
     factory.checks.push(ax);
   }
+  /* 【复活点】第一个上升电梯正下方入 checks（作者指定）：开局段死了不再回起点，站电梯口直接升二层 */
+  if(factory.elevs.length) factory.checks.push(factory.elevs[0].x);
+  factory.checks.sort((a,b)=>a-b);
 }
 function stepFactory(dt){
   if(!factory) return;
@@ -913,7 +1016,11 @@ function respawn(){
   const keepBubble = SAVE.vehicles.bubble && SAVE.vehicleOn.bubble;
   const keepSkate  = SAVE.vehicles.skate  && SAVE.vehicleOn.skate;
   buildBody();
-  for(const p of pts){ p.x+=x-hip.x; p.px=p.x; p.py=p.y; }
+  /* 【修F·白盒】平移量必须先取常量：hip 是 pts[0]，在循环里 hip.x 先被移走，
+     后面 10 个点的 x-hip.x 全变 0 → 身体被撕开 16m → 约束求解爆炸，
+     复活瞬间 vx≈92 m/s、被弹射漂移 ~50m（原版 pb.html 即有的历史 bug，仪器插桩实锤） */
+  const dx=x-hip.x;
+  for(const p of pts){ p.x+=dx; p.px=p.x; p.py=p.y; }
   if(keepBubble) initBall();
   else if(keepSkate) initSkate();
   ghost=pts.map(p=>[p.x,p.y]);
@@ -941,15 +1048,35 @@ function destroyBall(){
   for(let i=0;i<pts.length;i++) pts[i].gy=ORIG_GY[i];
   for(const leg of [legL,legR]){ leg.phase='idle'; leg.t=0; leg.skid=null; }
 }
+function ballSubFrac(){
+  /* 泡泡球漫水比例 0..1：球心可以在水面上（f<0.5），水效果全部按 f 连续折算 */
+  if(!poolSpans) return 0;
+  const R=CFG.ballR;
+  for(const w of poolSpans){
+    if(ball.x>=w.x0-R && ball.x<=w.x1+R) return Math.max(0, Math.min(1, (ball.y+R)/(2*R)));
+  }
+  return 0;
+}
 function stepBall(dt){
   ball.px=ball.x;
   const R=CFG.ballR;
+  if(braking){ ball.vx*=Math.exp(-CFG.brakeK*dt); ball.om*=Math.exp(-CFG.brakeK*dt); }   /* 【空格刹停】 */
+  /* 【泳池】泡泡球浮在水面：浮力/水阻按漫水比例 f 连续折算——平衡点 f=1/ballBuoy≈30%：
+     球心稳在水面上方 ~0.34m，70% 露出水面；vy 重阻抑制浮沉弹跳，vx 水阻保蹬腿划行 */
+  const bf=ballSubFrac();
+  if(bf>0){
+    if(bf>0.5 && ball.onG) ball.onG=false;   /* 漫水过半强制离地：否则贴坡/贴底滚动路径直接覆写 y，浮力永远不生效 */
+    ball.vy -= CFG.g*CFG.ballBuoy*bf*dt;
+    ball.vx*=Math.exp(-CFG.ballWaterDrag*bf*dt);
+    ball.vy*=Math.exp(-CFG.ballWaterDamp*bf*dt);
+    ball.om*=Math.exp(-0.5*bf*dt);
+  }
   const ad=Math.exp(-CFG.ballDamp*dt);
   if(ball.onG){
     if(factory){
       const slope=factorySlope(ball.x);
-      const belt=beltAt(ball.x);
-      if(belt>0 && ball.y<CFG.beltLayer && ball.vx<belt) ball.vx+=Math.min(CFG.beltAcc*dt, belt-ball.vx);
+      const belt=ball.y<CFG.beltLayer?beltAt(ball.x):rampBeltAt(ball.x);
+      if(belt>0 && ball.vx<belt) ball.vx+=Math.min((ball.y<CFG.beltLayer?CFG.beltAcc:CFG.rampBeltAcc)*dt, belt-ball.vx);
       ball.vx+=CFG.g*slope*dt;
       ball.vx*=ad;
       ball.om*=Math.exp(-0.12*dt);
@@ -1071,12 +1198,15 @@ function legUpdateBall(leg,dt){
     }
     case 'push':{
       moveFootTo(f, ball.x-0.32, ball.y+baseY+0.02, 16, dt);
-      /* 【新】后退蹬：加速度 ×40%，后退极速 = 前进极速(≈15) ×30% 封顶 */
+      /* 后退蹬：加速度 ×60%，后退极速 = 前进极速(≈15) ×50% 封顶 */
       const kf = leg.kickF||1;
       const bwdCap = -CFG.vehBwdTop*15;
+      /* 【桨叶】装了活动桨叶且在水里：蹬腿=划桨，推力 ×padMult；平地完全无变化 */
+      let push=CFG.ballPush;
+      if(SAVE.upgrades.pad && ballSubFrac()>0.05) push*=CFG.padMult;
       if(!(kf<0 && ball.vx<=bwdCap)){
-        ball.vx += CFG.ballPush/CFG.ballM*dt*kf;
-        ball.om += CFG.ballPush*0.55/(0.66*CFG.ballM*CFG.ballR*CFG.ballR)*dt*kf;
+        ball.vx += push/CFG.ballM*dt*kf;
+        ball.om += push*0.55/(0.66*CFG.ballM*CFG.ballR*CFG.ballR)*dt*kf;
       }
       leg.t-=dt;
       if(leg.t<=0) leg.phase='idle';
@@ -1179,7 +1309,13 @@ function destroySkate(){
 function stepSkate(dt){
   sk.px=sk.x;
   const U=skUpgrades();
+  if(braking){ sk.vx*=Math.exp(-CFG.brakeK*dt); sk.thV*=Math.exp(-CFG.brakeK*0.5*dt); }   /* 【空格刹停】 */
   const off=skBoardCenterY();
+  /* 【泳池】滑板水阻作用于板：板+骑手平均密度大于水（不浮），贴池底蹬地滚出去 */
+  if(waterAt(sk.x, sk.y)){
+    sk.vx*=Math.exp(-2.5*dt);   /* 板水阻（真实密度口径） */
+    sk.vy*=Math.exp(-2.5*dt);
+  }
   if(sk.onG){
     if(factory){
       const slope=factorySlope(sk.x);
@@ -1187,8 +1323,8 @@ function stepSkate(dt){
       const tgt=Math.atan(slope)+pushPop;
       sk.thV+=((tgt-sk.th)*CFG.skThK - sk.thV*CFG.skThD)*dt;
       sk.th+=sk.thV*dt;
-      const belt=beltAt(sk.x);
-      if(belt>0 && sk.y<CFG.beltLayer && sk.vx<belt) sk.vx+=Math.min(CFG.beltAcc*dt, belt-sk.vx);
+      const belt=sk.y<CFG.beltLayer?beltAt(sk.x):rampBeltAt(sk.x);
+      if(belt>0 && sk.vx<belt) sk.vx+=Math.min((sk.y<CFG.beltLayer?CFG.beltAcc:CFG.rampBeltAcc)*dt, belt-sk.vx);
       const c=CFG.skDrag/(U.top*U.top);
       sk.vx-=c*sk.vx*Math.abs(sk.vx)*dt;
       const dec=CFG.skRoll*dt;
@@ -1279,7 +1415,7 @@ function stepSkateKick(dt){
       if(skLeg.t<=0){ skLeg.phase='push'; skLeg.t=CFG.skPushT; skLeg.sfx=false; }
       break;
     case 'push':{
-      /* 【新】后退蹬：加速度 ×40%，后退极速 = 前进极速(25*U.top) ×30% 封顶 */
+      /* 后退蹬：加速度 ×60%，后退极速 = 前进极速(25*U.top) ×50% 封顶 */
       const kf = skLeg.kickF||1;
       const bwdCap = -CFG.vehBwdTop*25*U.top;
       const capped = (kf<0 && sk.vx<=bwdCap);
@@ -1307,9 +1443,16 @@ function stepSkateKick(dt){
 }
 function musclesSkate(dt){
   for(const p of pts){
-    p.ay+=CFG.g;
+    const inW=waterAt(p.x,p.y);
+    p.ay += inW ? CFG.g*(1-CFG.poolBuoy) : CFG.g;
     const vx=(p.x-p.px)/dt, vy=(p.y-p.py)/dt, sp=Math.hypot(vx,vy);
-    p.ax-=CFG.dragK*sp*vx; p.ay-=CFG.dragK*sp*vy;
+    if(inW){
+      const d=Math.exp(-CFG.poolDragK*sp*dt);
+      p.px=p.x-vx*d*dt;
+      p.py=p.y-vy*d*dt;
+    }else{
+      p.ax-=CFG.dragK*sp*vx; p.ay-=CFG.dragK*sp*vy;
+    }
   }
   if(gameState==='ready'||gameState==='run'){
     upright(dt);
@@ -1682,6 +1825,7 @@ function levelMult(i){
   if(lv.hurdle) m *= CFG.hurdleMult;
   if(lv.hills) m *= CFG.hillMult;
   if(lv.factory) m *= CFG.facMult;
+  if(lv.pool) m *= CFG.poolMult;
   return m;
 }
 function computeReward(i, t){
@@ -1703,7 +1847,7 @@ function doFinish(){
   const rw = computeReward(levelIndex, finalT);
   SAVE.gold += rw.total;
   const lvCur = LEVELS[levelIndex];
-  const lim=dist*(lvCur.factory?CFG.facLim:0.1);
+  const lim=dist*(lvCur.factory?CFG.facLim:(lvCur.pool?CFG.poolLim:0.1));
   const unlockNames=[];
   if(lvCur.idx===IDX_3KM){
     if(unlockLevel(levelIndex+1)) unlockNames.push(LEVELS[levelIndex+1].name);
@@ -1724,10 +1868,10 @@ function doFinish(){
   renderBest();
   updateGoldUI();
   const bestT = SAVE.bests[key];
-  const verdict = ballOn() ? '泡泡球模式 · 一路翻滚' : skateOn() ? '滑板模式 · 人板一体' : (lvCur.hills?'人类模式 · 翻山越岭':lvCur.factory?'人类模式 · 工厂求生':'人类模式');
+  const verdict = ballOn() ? '泡泡球模式 · 一路翻滚' : skateOn() ? '滑板模式 · 人板一体' : (lvCur.hills?'人类模式 · 翻山越岭':lvCur.factory?'人类模式 · 工厂求生':lvCur.pool?'人类模式 · 泳池潜行':'人类模式');
   const multTxt = rw.mult.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');
-  const extraTag = lvCur.hurdle?'（含跨栏 ×'+CFG.hurdleMult+'）':(lvCur.hills?'（含山丘 ×'+CFG.hillMult+'）':lvCur.factory?'（含工厂 ×'+CFG.facMult+'）':'');
-  const limTxt = lvCur.factory?('限时 '+dist*CFG.facLim+' s · '+(finalT<=lim?'✔ 达标':'✖ 超时（下一关需达标才解锁）')):'';
+  const extraTag = lvCur.hurdle?'（含跨栏 ×'+CFG.hurdleMult+'）':(lvCur.hills?'（含山丘 ×'+CFG.hillMult+'）':lvCur.factory?'（含工厂 ×'+CFG.facMult+'）':lvCur.pool?'（含泳池 ×'+CFG.poolMult+'）':'');
+  const limTxt = (lvCur.factory||lvCur.pool)?('限时 '+(dist*(lvCur.factory?CFG.facLim:CFG.poolLim))+' s · '+(finalT<=lim?'✔ 达标':'✖ 超时（下一关需达标才解锁）')):'';
   $('ovbox').innerHTML = `<div class="ovlab">FINISH · ${dist} M</div>
   <div class="ovnum">${finalT.toFixed(2)}<i> s</i></div>
   ${newBest?'<div class="ovnew">新纪录</div>':`<div class="ovsub">最佳 ${bestT.toFixed(2)} s</div>`}
@@ -1762,6 +1906,7 @@ function reset(){
   rd.textContent = lv.hurdle ? '按 A / D 起跑 · 栏可以直接撞飞'
     : lv.hills ? '按 A / D 起跑 · 注意坡度'
     : lv.factory ? '按 A / D 起跑 · 掉坑碰到铁水=死 · 跳过去'
+    : lv.pool ? '按 A / D 起跑 · 水里阻力大 · 人比水略沉 · 沿池底走过去'
     : '按 A / D 起跑';
   rd.style.display='';
   $('keywrap').classList.add('teach');
@@ -1770,7 +1915,23 @@ function reset(){
   else { ball=null; sk=null; }
 }
 
+function openRestartConfirm(){
+  let h='<div class="mtitle">重开本关？</div>';
+  h+='<div style="padding:6px 18px 10px;font-size:13px;opacity:.8">当前进度作废，回到起点（存档/金币/最佳成绩不受影响）。</div>';
+  h+='<div style="display:flex;gap:8px;justify-content:center;padding:6px 0 14px">';
+  h+='<button class="buybtn" id="rcYes">确认重开</button><button class="buybtn" id="rcNo">取消</button></div>';
+  h+='<button class="mclose">关 闭</button>';
+  openModal(h);
+  const y=document.getElementById('rcYes');
+  if(y) y.addEventListener('click', ()=>{ closeModal(); reset(); });
+  const n=document.getElementById('rcNo');
+  if(n) n.addEventListener('click', closeModal);
+  const mc=document.querySelector('.mclose');
+  if(mc) mc.addEventListener('click', closeModal);
+}
+
 /* ============ 输入 ============ */
+let braking=false;   /* 【空格刹停】电脑端空格按住=载具急刹（球/板），松开恢复 */
 function vehFwdMode(){ return !!(SAVE.vehDrive && SAVE.vehCtl==='fwd'); }
 function doKey(k){
   initAudio();
@@ -1786,10 +1947,14 @@ function doKey(k){
     return;
   }
   if(ballOn()){
+    /* 【双脚】主腿蹬着就不闲着另一只：长按=左右脚轮流一起蹬（点一下仍是单脚一圈） */
+    const kf = (vehFwdMode() && k==='a') ? -CFG.vehBwdAcc : 1;
     const leg=k==='a'?legL:legR;
     if(leg.phase==='idle'){
-      leg.phase='swing'; leg.t=CFG.swingT;
-      leg.kickF = (vehFwdMode() && k==='a') ? -CFG.vehBwdAcc : 1;
+      leg.phase='swing'; leg.t=CFG.swingT; leg.kickF=kf;
+    }else{
+      const other=(leg===legL)?legR:legL;
+      if(other.phase==='idle'){ other.phase='swing'; other.t=CFG.swingT; other.kickF=kf; }
     }
     if(gameState==='ready') startRun();
     return;
@@ -1838,7 +2003,12 @@ setInterval(()=>{
 }, 55);
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
-  if(k==='r'&&!e.repeat){ reset(); return; }
+  if(e.code==='Space'&&!e.repeat&&(ballOn()||skateOn())){ e.preventDefault(); braking=true; return; }
+  if(k==='r'&&!e.repeat){
+    if(SAVE.rcNoConfirm){ reset(); }
+    else openRestartConfirm();
+    return;
+  }
   if(k==='m'&&!e.repeat){ muted=!muted; $('corner').textContent=muted?'R 重来 · M 已静音':'R 重来 · M 声音'; return; }
   if(k==='escape'&&!e.repeat){ closeModal(); return; }
   if(modalOpen) return;
@@ -1854,6 +2024,7 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>{
+  if(e.code==='Space') braking=false;
   const k=e.key.toLowerCase();
   let leg=null;
   if(e.code==='KeyA'||k==='a'||k==='arrowleft') leg='a';
@@ -1862,6 +2033,7 @@ addEventListener('keyup',e=>{
 });
 addEventListener('blur',()=>{
   releaseAllInput();
+  braking=false;
   capOff('a'); capOff('d');
 });
 function bindCap(el, key){
@@ -1992,7 +2164,7 @@ function buyVehicle(k){
   return true;
 }
 function buyUpgrade(k){
-  const u=UPGRADES[k];
+  const u=UPGRADES[k]||BALL_UPGRADES[k];
   if(!u || SAVE.upgrades[k]) return false;
   if(u.req && !SAVE.upgrades[u.req]){ sfxDeny(); showTip('需要先安装「'+UPGRADES[u.req].name+'」'); return false; }
   if(SAVE.gold < u.price){ sfxDeny(); return false; }
@@ -2071,6 +2243,22 @@ function openShop(){
     }
     h += '</div>';
   }
+  if(SAVE.vehicles.bubble){
+    h += `<div class="stitle">🫧 泡泡球升级 <span style="font-weight:400">（泳池里只沉 30% 在水下）</span></div><div class="slist">`;
+    for(const k in BALL_UPGRADES){
+      const u = BALL_UPGRADES[k], owned = !!SAVE.upgrades[k];
+      const dis = owned || SAVE.gold<u.price;
+      h += `<div class="sitem">
+        <div class="sico">${u.icon}</div>
+        <div class="sinfo">
+          <div class="sname">${u.name} <span class="sown">${owned?'已安装':''}</span></div>
+          <div class="sdesc">${u.desc}</div>
+        </div>
+        <button class="buybtn" data-u="${k}"${dis?' disabled':''}>${owned?'已安装':u.price+'💰'}</button>
+      </div>`;
+    }
+    h += '</div>';
+  }
   h += '<button class="mclose">关 闭</button>';
   openModal(h);
   document.querySelectorAll('.buybtn[data-k]').forEach(b=>{
@@ -2103,7 +2291,7 @@ function openLevels(){
         const cur = i===levelIndex;
         const b = SAVE.bests['L'+i];
         const g = Math.floor(lv.dist*levelMult(i));
-        const limTxt = lv.factory?` · 限时 ${lv.dist*CFG.facLim}s`:'';
+        const limTxt = (lv.factory||lv.pool)?` · 限时 ${lv.dist*(lv.factory?CFG.facLim:CFG.poolLim)}s`:'';
         h += `<button class="lvbtn${cur?' cur':''}${locked?' lock':''}" data-i="${i}"${locked?' disabled':''}>
           <span>${locked?'🔒 ':''}${lv.name}</span>
           <small>${locked?'未解锁':(b?b.toFixed(2)+' s':'—')+' · 保底 '+g+'💰'+limTxt}</small>
@@ -2181,6 +2369,153 @@ function setLevel(i){
   renderBest();
   reset();
 }
+/* ============ 存档槽位（3 槽 · 保存/读取/导入/导出） ============ */
+/* 导出格式与「AES-256 加密工具」完全兼容：AES-256-GCM，PBKDF2-SHA256 十万次迭代，
+   .aes = [0x01][迭代数 uint32 BE][salt 16][iv 12][GCM 密文+tag] 的原始二进制（旧 .txt 为同格式 Base64）—— 密码 123456 */
+const SLOT_PWD='123456', SLOT_ITER=100000;
+const slotKey=i=>'dash100saveSlot'+i;
+function slotRead(i){ try{ const r=localStorage.getItem(slotKey(i)); return r?JSON.parse(r):null; }catch(e){ return null; } }
+function slotWrite(i,d){ try{ localStorage.setItem(slotKey(i), JSON.stringify(d)); return true; }catch(e){ showTip('槽位写入失败'); return false; } }
+function snapshot(){
+  return { t:Date.now(), d:{
+    gold:SAVE.gold, unlockedSet:SAVE.unlockedSet.slice(), items:Object.assign({},SAVE.items),
+    vehicles:Object.assign({},SAVE.vehicles), vehicleOn:Object.assign({},SAVE.vehicleOn),
+    upgrades:Object.assign({},SAVE.upgrades), bests:Object.assign({},SAVE.bests),
+    lastLevel:SAVE.lastLevel, volume:SAVE.volume, vehCtl:SAVE.vehCtl, vehDrive:SAVE.vehDrive, rcNoConfirm:SAVE.rcNoConfirm
+  }};
+}
+async function slotDeriveKey(salt, iter){
+  const base=await crypto.subtle.importKey('raw', new TextEncoder().encode(SLOT_PWD), {name:'PBKDF2'}, false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encryptSlotBytes(text){
+  /* 与「AES-256 加密工具」文件加密逐字节同格式：[0x01][迭代 uint32BE][salt16][iv12]||AES-GCM 密文+tag */
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const aad=new Uint8Array(33);
+  aad[0]=0x01;
+  new DataView(aad.buffer).setUint32(1, SLOT_ITER, false);
+  aad.set(salt,5); aad.set(iv,21);
+  const key=await slotDeriveKey(salt, SLOT_ITER);
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM', iv, tagLength:128, additionalData:aad}, key, new TextEncoder().encode(text));
+  const combined=new Uint8Array(33+ct.byteLength);
+  combined.set(aad,0); combined.set(new Uint8Array(ct),33);
+  return combined;
+}
+async function encryptSlotText(text){
+  const combined=await encryptSlotBytes(text);
+  let bin='';
+  for(let j=0;j<combined.length;j+=8192) bin+=String.fromCharCode.apply(null, combined.subarray(j,j+8192));
+  return btoa(bin);
+}
+async function decryptSlotBytes(combined){
+  if(!(combined instanceof Uint8Array) || combined.length<49 || combined[0]!==0x01) throw new Error('bad');
+  const iter=new DataView(combined.buffer, combined.byteOffset, combined.byteLength).getUint32(1,false);  /* 防 byteOffset 偏移 */
+  const salt=combined.slice(5,21), iv=combined.slice(21,33), aad=combined.slice(0,33), ct=combined.slice(33);
+  const key=await slotDeriveKey(salt, iter);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM', iv, tagLength:128, additionalData:aad}, key, ct);
+  return new TextDecoder().decode(pt);
+}
+async function decryptSlotText(b64){
+  const bin=atob(String(b64).trim());
+  const combined=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) combined[i]=bin.charCodeAt(i);
+  return decryptSlotBytes(combined);
+}
+function openSlots(){
+  let h='<div class="mtitle">💾 存档槽位 · SLOTS</div>';
+  h+='<div style="padding:2px 18px 8px;font-size:12px;opacity:.75">导出 run_save_slotN_日期.aes（AES-256-GCM 二进制 · 密码 123456 · PBKDF2 十万次迭代），「AES-256 加密工具」的解密文件可直接打开。导入同时支持 .aes 与 .txt。</div><div class="slist">';
+  for(let i=0;i<3;i++){
+    const sl=slotRead(i);
+    const info=sl ? ('💰'+sl.d.gold+' · 解锁 '+sl.d.unlockedSet.length+' 关 · '+new Date(sl.t).toLocaleString()) : '空槽位';
+    h+=`<div class="sitem">
+      <div class="sico">💾</div>
+      <div class="sinfo">
+        <div class="sname">槽位 ${i+1}</div>
+        <div class="sdesc">${info}</div>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="buybtn slotbtn" data-slot="${i}" data-act="save">保存</button>
+        <button class="buybtn slotbtn" data-slot="${i}" data-act="load"${sl?'':' disabled'}>读取</button>
+        <button class="buybtn slotbtn" data-slot="${i}" data-act="import">导入</button>
+        <button class="buybtn slotbtn" data-slot="${i}" data-act="export"${sl?'':' disabled'}>导出</button>
+      </div>
+    </div>`;
+  }
+  h+='</div><button class="mclose">关 闭</button>';
+  openModal(h);
+  document.querySelectorAll('#mobox .slotbtn').forEach(b=>{
+    b.addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); slotAction(+b.dataset.slot, b.dataset.act); });
+  });
+  const mc=document.querySelector('.mclose');
+  if(mc) mc.addEventListener('click', closeModal);
+}
+function slotAction(i, act){
+  if(act==='save'){ slotWrite(i, snapshot()); showTip('已保存到槽位 '+(i+1)); openSlots(); }
+  else if(act==='load') slotLoad(i);
+  else if(act==='export') slotExport(i);
+  else if(act==='import') slotImport(i);
+}
+function slotLoad(i){
+  const sl=slotRead(i);
+  if(!sl){ showTip('槽位 '+(i+1)+' 是空的'); return; }
+  const d=sl.d;
+  SAVE.gold=d.gold|0;
+  SAVE.unlockedSet=Array.isArray(d.unlockedSet)?d.unlockedSet.slice():[0];
+  SAVE.items=Object.assign({bomb:0,mine:0}, d.items||{});
+  SAVE.vehicles=Object.assign({bubble:false,skate:false}, d.vehicles||{});
+  SAVE.vehicleOn=Object.assign({bubble:false,skate:false}, d.vehicleOn||{});
+  SAVE.upgrades=Object.assign({wing1:false,bearing2:false,pad:false}, d.upgrades||{});
+  SAVE.bests=d.bests||{};
+  SAVE.lastLevel=d.lastLevel|0;
+  SAVE.volume=(d.volume===undefined?1:d.volume);
+  SAVE.vehCtl=(d.vehCtl==='fwd'?'fwd':'classic');
+  SAVE.rcNoConfirm=!!d.rcNoConfirm;
+  SAVE.vehDrive=!!d.vehDrive;
+  saveSave(); updateGoldUI(); renderGear();
+  volVal=SAVE.volume; applyVol();   /* 【修C·白盒】槽位音量要同步到实际音频 gain，否则读取后声音大小不变 */
+  const lv=Math.min(SAVE.lastLevel, LEVELS.length-1);
+  closeModal(); setLevel(lv);
+  showTip('已读取槽位 '+(i+1)+' · '+LEVELS[lv].name);
+}
+function slotExport(i){
+  const sl=slotRead(i);
+  if(!sl){ showTip('槽位 '+(i+1)+' 是空的'); return; }
+  showTip('正在加密导出（PBKDF2 十万次迭代）…');
+  encryptSlotBytes(JSON.stringify({app:'dash100save', ver:3, slot:i, t:sl.t, d:sl.d})).then(combined=>{
+    const blob=new Blob([combined], {type:'application/octet-stream'});
+    const a=document.createElement('a');
+    const dt=new Date(), pad=n=>(n<10?'0':'')+n;
+    const stamp=dt.getFullYear()+(pad(dt.getMonth()+1))+pad(dt.getDate())+'_'+pad(dt.getHours())+pad(dt.getMinutes())+pad(dt.getSeconds());
+    a.href=URL.createObjectURL(blob);
+    a.download='run_save_slot'+(i+1)+'_'+stamp+'.aes';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    showTip('已导出 run_save_slot'+(i+1)+'_'+stamp+'.aes（密码 123456）');
+  }).catch(()=>showTip('导出失败'));
+}
+function slotImport(i){
+  const inp=document.createElement('input');
+  inp.type='file'; inp.accept='.aes,.txt';
+  inp.onchange=async ()=>{
+    if(!inp.files || !inp.files[0]) return;
+    showTip('正在解密导入…');
+    try{
+      const buf=new Uint8Array(await inp.files[0].arrayBuffer());
+      /* .aes=原始二进制（工具文件加密格式）；.txt=Base64 文本（旧版导出） */
+      let pt;
+      if(buf.length>=49 && buf[0]===0x01) pt=await decryptSlotBytes(buf);
+      else pt=await decryptSlotText(new TextDecoder().decode(buf));
+      const j=JSON.parse(pt);
+      if(!j || j.app!=='dash100save' || !j.d || typeof j.d.gold!=='number') throw new Error('not-save');
+      slotWrite(i, {t:j.t||Date.now(), d:j.d});
+      showTip('槽位 '+(i+1)+' 导入成功');
+      openSlots();
+    }catch(e){ showTip('导入失败：解密错误或不是本游戏存档'); }
+  };
+  inp.click();
+}
+
 /* ============ 设置面板（齿轮） ============ */
 function openSettings(){
   initAudio();
@@ -2193,14 +2528,18 @@ function openSettings(){
     + '<div class="sdesc">M 键随时静音 / 恢复</div>'
     + '<input type="range" id="volR" min="0" max="100" step="1" value="'+v+'" style="width:100%;margin-top:6px;accent-color:#E8490F"></div></div>';
   h += '</div>';
-  h += '<div class="stitle">载具控制</div><div class="slist">';
+  h += '<div class="stitle">重开与载具</div><div class="slist">';
+  h += '<div class="sitem"><div class="sico">🔄</div>'
+    + '<div class="sinfo"><div class="sname">R 重开确认</div>'
+    + '<div class="sdesc">'+(SAVE.rcNoConfirm?'当前：按 R 立即重开（无确认框）':'当前：按 R 弹确认框')+'</div></div>'
+    + '<button class="buybtn" id="rcTgl">'+(SAVE.rcNoConfirm?'恢复确认':'无需确认')+'</button></div>';
   h += '<div class="sitem"><div class="sico">🦵</div>'
     + '<div class="sinfo"><div class="sname">经典 · 左右脚交替</div>'
     + '<div class="sdesc">A / D 都是前进蹬（泡泡球左右腿交替）</div></div>'
     + '<button class="buybtn" id="ctlClassic"'+(cl?' disabled':'')+'>'+(cl?'使用中':'切换')+'</button></div>';
   h += '<div class="sitem'+(SAVE.vehDrive?'':' req')+'"><div class="sico">↔️</div>'
     + '<div class="sinfo"><div class="sname">前后 · D 前进 · A 后退</div>'
-    + '<div class="sdesc">'+(SAVE.vehDrive?'后退极速＝前进 30% · 后退加速＝前进 40%':'🔒 跑完工厂 50 M 解锁')+'</div></div>'
+    + '<div class="sdesc">'+(SAVE.vehDrive?'后退极速＝前进 50% · 后退加速＝前进 60%':'🔒 跑完工厂 50 M 解锁')+'</div></div>'
     + '<button class="buybtn" id="ctlFwd"'+((!SAVE.vehDrive||!cl)?' disabled':'')+'>'+(cl?'切换':'使用中')+'</button></div>';
   h += '</div>';
   h += '<button class="mclose">关 闭</button>';
@@ -2216,6 +2555,8 @@ function openSettings(){
     });
     vr.addEventListener('change', saveSave);
   }
+  const rt = document.getElementById('rcTgl');
+  if(rt) rt.addEventListener('click', ()=>{ SAVE.rcNoConfirm=!SAVE.rcNoConfirm; saveSave(); openSettings(); });
   const bc = document.getElementById('ctlClassic');
   if(bc) bc.addEventListener('click', ()=>{ if(SAVE.vehCtl==='fwd'){ SAVE.vehCtl='classic'; saveSave(); openSettings(); } });
   const bf = document.getElementById('ctlFwd');
@@ -2226,6 +2567,7 @@ function openSettings(){
 $('btnGear').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openSettings(); });
 $('btnShop').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openShop(); });
 $('btnLevel').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openLevels(); });
+if($('btnSlots')) $('btnSlots').addEventListener('pointerdown', e=>{ e.stopPropagation(); e.preventDefault(); openSlots(); });
 
 /* ============ 渲染 ============ */
 const INK='#17150F', ACC='#E8490F', TRACK='#E7DFCB';
@@ -2536,9 +2878,22 @@ function drawFactory(){
     ctx.fill();
     ctx.strokeStyle=INK; ctx.lineWidth=3;
     ctx.stroke();
+    /* 【斜坡传送带】坡面移动箭头（与二层带同风格，带速 25 m/s） */
+    const rlen=r.x1-r.x0;
+    const sp=1.2, ph=(factory.anim*CFG.facBeltV)%sp;
+    ctx.strokeStyle=ACC; ctx.lineWidth=Math.max(2,S*0.02);
+    for(let t=ph; t<rlen; t+=sp){
+      const u=t/rlen;
+      const px_=X(r.x0+t), py_=Y(u*rampH(r.x1)*0.5);
+      ctx.beginPath();
+      ctx.moveTo(px_-0.13*S,py_-0.05*S);
+      ctx.lineTo(px_,py_);
+      ctx.lineTo(px_-0.13*S,py_+0.05*S);
+      ctx.stroke();
+    }
     ctx.fillStyle='rgba(23,21,15,.55)';
     ctx.font=`500 ${Math.max(8,S*0.07)}px 'IBM Plex Mono',monospace`;
-    ctx.fillText('10° 起跳坡',(sx0+sx1)/2,Y(rampH(r.x1)/2)-0.15*S);
+    ctx.fillText('10° 起跳坡 · 带 25 m/s',(sx0+sx1)/2,Y(rampH(r.x1)/2)-0.15*S);
   }
   for(const p of factory.pits){
     const sx0=X(p.x0), sx1=X(p.x1);
@@ -2643,6 +2998,71 @@ function drawFactory(){
   }
 }
 
+/* ============ 泳池水面（第五章）============ */
+function drawPoolWater(){
+  if(!poolSpans || !terrain) return;
+  const step=4, t=frameN/60;
+  for(const w of poolSpans){
+    const sx0=X(w.x0), sx1=X(w.x1);
+    if(sx1<-80||sx0>W+80) continue;
+    const surf=Y(0), bot=Y(CFG.poolDepth);
+    /* 水体：半透明蓝渐变，底边沿池底轮廓（池底 terrainY 为正=低于地面） */
+    const grad=ctx.createLinearGradient(0,surf,0,bot);
+    grad.addColorStop(0,'rgba(125,196,238,.58)');
+    grad.addColorStop(1,'rgba(24,86,180,.85)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.moveTo(sx0,surf);
+    for(let sx=sx0;sx<=sx1+step;sx+=step){
+      const wx=camX+(sx-W*0.34)/S;
+      if(wx<w.x0||wx>w.x1){ ctx.lineTo(sx,surf); continue; }
+      ctx.lineTo(sx,Y(terrainY(wx)));
+    }
+    ctx.lineTo(sx1,surf);
+    ctx.closePath();
+    ctx.fill();
+    /* 水面波纹线 */
+    ctx.strokeStyle='rgba(43,108,196,.95)';
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.moveTo(sx0,surf);
+    for(let sx=sx0;sx<=sx1;sx+=8){
+      const yy=surf+Math.sin(sx*0.045+t*2.6+w.x0)*2.2;
+      ctx.lineTo(sx,yy);
+    }
+    ctx.stroke();
+    /* 水面波光短划 */
+    ctx.strokeStyle='rgba(255,255,255,.5)';
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    for(let sx=sx0+4;sx<sx1-2;sx+=0.55*S){
+      const ph=Math.sin(sx*0.03+t*1.8+w.x0);
+      ctx.moveTo(sx+ph*3,surf+3);
+      ctx.lineTo(sx+ph*3+0.3*S,surf+3);
+    }
+    ctx.stroke();
+    /* 池沿警示条（与工厂坑沿同视觉语言） */
+    for(const ex of [w.x0,w.x1]){
+      const sx=X(ex);
+      ctx.fillStyle=ACC;
+      ctx.fillRect(sx-2,surf-0.05*S,4,0.05*S);
+    }
+    ctx.fillStyle='rgba(23,21,15,.5)';
+    ctx.font=`500 ${Math.max(8,S*0.08)}px 'IBM Plex Mono',monospace`;
+    ctx.fillText('🏊 深度 2.2m',(sx0+sx1)/2,surf-0.16*S);
+  }
+}
+/* 前景水色罩：水线以下整体罩一层淡蓝，人在池底也有"没入水中"感 */
+function drawPoolWaterFront(){
+  if(!poolSpans || !terrain) return;
+  for(const w of poolSpans){
+    const sx0=X(w.x0), sx1=X(w.x1);
+    if(sx1<-80||sx0>W+80) continue;
+    const surf=Y(0), bot=Y(CFG.poolDepth);
+    ctx.fillStyle='rgba(64,132,208,.20)';
+    ctx.fillRect(sx0,surf,sx1-sx0,bot-surf);
+  }
+}
 function drawMarks(){
   for(const s of skids){
     const a=Math.min(1,s.life/1.8)*0.85;
@@ -2792,6 +3212,26 @@ function drawBallFront(){
   ctx.beginPath();
   ctx.arc(x-r*0.25,y-r*0.25,r*0.62, Math.PI*1.05, Math.PI*1.45);
   ctx.stroke();
+  /* 【桨叶】活动桨叶（升级后）：6 片同向卷曲弧叶绕球风车式分布，随球自转 */
+  if(SAVE.upgrades.pad){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(ball.th);
+    ctx.strokeStyle=ACC;
+    ctx.lineWidth=Math.max(2.5,S*0.05);
+    ctx.lineCap='round';
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      const r0=r*1.03, r1=r*1.42;
+      const am=a+0.26;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a)*r0, Math.sin(a)*r0);
+      ctx.quadraticCurveTo(Math.cos(am)*(r0+r1)/2, Math.sin(am)*(r0+r1)/2, Math.cos(a+0.52)*r1, Math.sin(a+0.52)*r1);
+      ctx.stroke();
+    }
+    ctx.lineCap='butt';
+    ctx.restore();
+  }
 }
 function drawSkate(){
   const gB=factory?supportAt(sk.x,sk.y):terrainY(sk.x);
@@ -2946,6 +3386,7 @@ function draw(){
   ctx.fillRect(0,0,W,H);
   drawParallax();
   drawTrack();
+  drawPoolWater();
   drawMarks();
   if(factory) drawFactory();
   if(!ballOn() && !skateOn()) drawShadow();
@@ -2959,6 +3400,7 @@ function draw(){
   if(skateOn()) drawSkate();
   if(pts && pts.length===11) drawPerson();
   drawBallFront();
+  drawPoolWaterFront();   /* 【修D·白盒】球先画、水色后罩：球没水的 30%（含水下桨叶弧）跟人一样吃蓝水色，水面上 70% 不受影响 */
   drawDeathOverlay();
 }
 function drawMinimal(){
@@ -2992,7 +3434,7 @@ function updateHUD(){
   const spEl=$('speed');
   spEl.textContent=(v>25?'⚡ 超极速！ '+v.toFixed(1)+' m/s':v.toFixed(1)+' m/s');
   spEl.style.color = v>25 ? 'var(--accent)' : '';
-  $('limit').textContent=factory?('限时 '+Math.round(distTarget*CFG.facLim)+' s'):'';
+  $('limit').textContent=factory?('限时 '+Math.round(distTarget*CFG.facLim)+' s'):(LEVELS[levelIndex].pool?'限时 '+Math.round(distTarget*CFG.poolLim)+' s':'');
   const vehEls=document.querySelectorAll('#vehCol .itemball[data-veh]');
   for(const el of vehEls){
     const k=el.dataset.veh;
@@ -3047,10 +3489,10 @@ function frame(now){
   try{
     if(!chest||!pts||pts.length<11){ $('diag').textContent=frameN+'帧'; }
     else if(ballOn()){
-      $('diag').textContent=`球速 ${ball.vx.toFixed(1)} m/s${ball.onG?'':' · 腾空'}${factory&&ball.y<-3?' · 二层':''} · Ω ${ball.om.toFixed(1)} rad/s · ${legL.phase==='idle'&&legR.phase==='idle'?'待蹬':'蹬地中'} · ${frameN}帧`;
+      $('diag').textContent=`球速 ${ball.vx.toFixed(1)} m/s${ball.onG?'':' · 腾空'}${factory&&ball.y<-3?' · 二层':''} · Ω ${ball.om.toFixed(1)} rad/s · ${legL.phase==='idle'&&legR.phase==='idle'?'待蹬':'蹬地中'} · ${frameN}帧 · 种${terrainSeed}`;
     }else if(skateOn()){
       const U=skUpgrades();
-      $('diag').textContent=`板速 ${sk.vx.toFixed(1)} m/s · 转速 ${(sk.thV*57.3).toFixed(0)}°/s${sk.onG?'':' · 腾空'}${factory&&sk.y<-3?' · 二层':''} · 极速 ${Math.round(25*U.top)} · ${skLeg.phase} · ${frameN}帧`;
+      $('diag').textContent=`板速 ${sk.vx.toFixed(1)} m/s · 转速 ${(sk.thV*57.3).toFixed(0)}°/s${sk.onG?'':' · 腾空'}${factory&&sk.y<-3?' · 二层':''} · 极速 ${Math.round(25*U.top)} · ${skLeg.phase} · ${frameN}帧 · 种${terrainSeed}`;
     }else{
       let touch=0;
       for(const p of pts) if(p.y>(factory?supportAt(p.x,p.y):(terrain?terrainY(p.x):0))+p.gy-0.005) touch++;
@@ -3062,12 +3504,13 @@ function frame(now){
       let vehHint='';
       if(SAVE.vehicles.bubble && !SAVE.vehicleOn.bubble) vehHint+=` · 🫧${canEnterVehicleNow()?'可穿':'减速<'+CFG.vehEnterSpeed+'可穿'}`;
       if(SAVE.vehicles.skate && !SAVE.vehicleOn.skate) vehHint+=` · 🛹${canEnterVehicleNow()?'可上':'减速<'+CFG.vehEnterSpeed+'可上'}`;
-      $('diag').textContent=`${pose} 髋高${hipH}px · ${spd.toFixed(1)} m/s · 触地 ${touch}/11${vehHint} · ${frameN}帧`;
+      $('diag').textContent=`${pose} 髋高${hipH}px · ${spd.toFixed(1)} m/s · 触地 ${touch}/11${vehHint} · ${frameN}帧 · 种${terrainSeed}`;
     }
   }catch(_){}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
 </script>
 </body>
 </html>

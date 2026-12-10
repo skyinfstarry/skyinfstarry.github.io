@@ -448,10 +448,10 @@
         const modalCancelBtn = document.getElementById('modalCancelBtn');
 
         let modalResolve = null;
-        let modalReject = null;
+        let modalCloseOnOverlay = true;
 
         function showModal(options) {
-            return new Promise((resolve, reject) => {
+            return new Promise((resolve) => {
                 const {
                     icon = 'ℹ️',
                     title = '提示',
@@ -485,60 +485,36 @@
                     primaryBtn.className = 'btn-danger';
                 }
 
-                modalOverlay.classList.add('active');
-
-                modalResolve = resolve;
-                modalReject = reject;
-
-                const cloneConfirm = modalConfirmBtn.cloneNode(true);
-                const cloneCancel = modalCancelBtn.cloneNode(true);
-                modalConfirmBtn.parentNode.replaceChild(cloneConfirm, modalConfirmBtn);
-                if (modalCancelBtn.parentNode) {
-                    modalCancelBtn.parentNode.replaceChild(cloneCancel, modalCancelBtn);
-                }
-
-                const newConfirm = document.getElementById('modalConfirmBtn');
-                const newCancel = document.getElementById('modalCancelBtn');
-
-                newConfirm.addEventListener('click', function() {
-                    modalOverlay.classList.remove('active');
-                    if (modalResolve) modalResolve(true);
+                // 防御：若上一个弹窗尚未关闭，先按“取消”结束它，避免悬挂
+                if (modalResolve) {
+                    const prev = modalResolve;
                     modalResolve = null;
-                    modalReject = null;
-                });
-
-                if (showCancel) {
-                    newCancel.addEventListener('click', function() {
-                        modalOverlay.classList.remove('active');
-                        if (modalResolve) modalResolve(false);
-                        modalResolve = null;
-                        modalReject = null;
-                    });
+                    prev(false);
                 }
 
-                if (closeOnOverlay) {
-                    modalOverlay.addEventListener('click', function(e) {
-                        if (e.target === modalOverlay) {
-                            modalOverlay.classList.remove('active');
-                            if (modalResolve) modalResolve(false);
-                            modalResolve = null;
-                            modalReject = null;
-                        }
-                    });
-                }
-
-                const escHandler = function(e) {
-                    if (e.key === 'Escape') {
-                        modalOverlay.classList.remove('active');
-                        if (modalResolve) modalResolve(false);
-                        modalResolve = null;
-                        modalReject = null;
-                        document.removeEventListener('keydown', escHandler);
-                    }
-                };
-                document.addEventListener('keydown', escHandler);
+                modalCloseOnOverlay = closeOnOverlay;
+                modalResolve = resolve;
+                modalOverlay.classList.add('active');
             });
         }
+
+        // 弹窗按钮/遮罩/Escape 监听只挂一次，关闭时统一走 closeModal 收口
+        function closeModal(result) {
+            if (!modalResolve) return;
+            const resolve = modalResolve;
+            modalResolve = null;
+            modalOverlay.classList.remove('active');
+            resolve(result);
+        }
+
+        modalConfirmBtn.addEventListener('click', () => closeModal(true));
+        modalCancelBtn.addEventListener('click', () => closeModal(false));
+        modalOverlay.addEventListener('click', function(e) {
+            if (e.target === modalOverlay && modalCloseOnOverlay) closeModal(false);
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeModal(false);
+        });
 
         function confirmDialog(message, title = '确认', icon = '❓') {
             return showModal({ icon, title, message, confirmText: '确定', cancelText: '取消', showCancel: true, type: 'warning' });
@@ -1123,18 +1099,27 @@
         }
         passwordEl.addEventListener('input', updateStrength);
 
+        // 密码生成必须用 CSPRNG：Math.random 可预测，拒绝采样消除取模偏差
+        function secureRandInt(n) {
+            const limit = 256 - (256 % n);
+            const buf = new Uint8Array(1);
+            let v;
+            do { crypto.getRandomValues(buf); v = buf[0]; } while (v >= limit);
+            return v % n;
+        }
+
         function generateStrongPassword() {
             const length = 18;
             const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", lower = "abcdefghijkmnopqrstuvwxyz", digits = "23456789", special = "!@#$%^&*";
             const all = upper + lower + digits + special;
             let pwd = '';
-            pwd += upper[Math.floor(Math.random() * upper.length)];
-            pwd += lower[Math.floor(Math.random() * lower.length)];
-            pwd += digits[Math.floor(Math.random() * digits.length)];
-            pwd += special[Math.floor(Math.random() * special.length)];
-            for (let i = pwd.length; i < length; i++) pwd += all[Math.floor(Math.random() * all.length)];
+            pwd += upper[secureRandInt(upper.length)];
+            pwd += lower[secureRandInt(lower.length)];
+            pwd += digits[secureRandInt(digits.length)];
+            pwd += special[secureRandInt(special.length)];
+            for (let i = pwd.length; i < length; i++) pwd += all[secureRandInt(all.length)];
             const arr = pwd.split('');
-            for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+            for (let i = arr.length - 1; i > 0; i--) { const j = secureRandInt(i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; }
             pwd = arr.join('');
             passwordEl.value = pwd;
             updateStrength();
@@ -1424,6 +1409,19 @@
                 throw new Error('不支持的旧版密文格式，请使用本工具重新加密（新版密文以 0x01 开头）');
             }
             const iterations = new DataView(combinedArray.buffer).getUint32(1, false);
+            // 迭代次数直接来自文件头（外部输入，最高 42.9 亿）：
+            // 0 非法；超大值会导致 PBKDF2 长时间计算（file:// 下为主线程，界面冻结且无法取消），先征得同意
+            if (iterations === 0) {
+                throw new Error('密文格式错误：迭代次数字段为 0，文件可能已损坏或被篡改');
+            }
+            if (iterations > 10000000) {
+                const go = await confirmDialog(
+                    `⚠️ 该密文声明的 PBKDF2 迭代次数为 ${iterations.toLocaleString()} 次（异常大）。\n解密可能耗时极长甚至长时间卡住界面。\n如非本人加密的文件，请警惕恶意文件。确定继续吗？`,
+                    '异常迭代次数警告',
+                    '⚠️'
+                );
+                if (!go) throw new Error('操作已取消');
+            }
             const offsetHeader = 1 + 4;
             const salt = combinedArray.slice(offsetHeader, offsetHeader + 16);
             const iv = combinedArray.slice(offsetHeader + 16, offsetHeader + 28);
@@ -1557,7 +1555,10 @@
                     showTopStatus(`${operationName} 失败: ${err.message}`, 'error');
                     addLog('error', `${operationName} 失败：${err.message}`);
                 }
-                throw err;
+                // 不再向上 rethrow：错误已在此完整上报（状态+日志）。
+                // 文本加/解密处理器只有 try/finally，rethrow 会变成未处理的 Promise rejection；
+                // 文件处理器则会双重报同一错误。
+                return undefined;
             } finally {
                 processing = false;
                 isCompressing = false;
@@ -1757,6 +1758,13 @@
                     if (!go) { folderInput.value = ''; return; }
                 }
 
+                // 复查：上面经过多个 await（体积确认/密码弹窗/强度确认），
+                // 期间用户可能已启动别的操作，占用 processing
+                if (processing) {
+                    showTopStatus('已有操作进行中，请等待完成或点击取消', 'error');
+                    folderInput.value = '';
+                    return;
+                }
                 // 开始压缩
                 processing = true;
                 currentOperationAborted = false;
