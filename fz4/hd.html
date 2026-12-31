@@ -461,6 +461,34 @@ body.lab .lab-panel{opacity:1;transform:none;pointer-events:auto;}
 }
 .lab-panel .lr b{font-size:13px;color:var(--ink);font-weight:400;letter-spacing:.06em;margin-right:6px;font-variant-numeric:tabular-nums;}
 .lab-panel .lr small{font-size:9px;color:var(--dim);margin-right:10px;}
+
+/* E3：观测挑战圆点行 */
+.lch{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:2px 0 12px;
+}
+.lch em{
+  font-style:normal;
+  font-size:9px;
+  letter-spacing:.2em;
+  color:var(--faint);
+  text-transform:uppercase;
+  margin-right:2px;
+}
+.lch i{
+  width:9px;height:9px;
+  border-radius:50%;
+  border:1px solid rgba(236,231,221,.28);
+  transition:background .35s,border-color .35s,box-shadow .35s;
+}
+.lch i.on{
+  background:var(--accent);
+  border-color:var(--accent);
+  box-shadow:0 0 8px rgba(255,176,102,.85);
+}
+
 .lab-panel .lb{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
 .lab-panel .lb button{
   flex:1 1 auto;font:inherit;font-size:9px;letter-spacing:.12em;
@@ -473,7 +501,7 @@ body.lab .lab-panel{opacity:1;transform:none;pointer-events:auto;}
 .lab-panel .lb button.primary{
   border-color:rgba(255,176,102,.45);color:var(--accent);
 }
-/* R4：稳定器激活态——青色描边，与主按钮橙色区分 */
+/* 稳定器激活态——青色描边，与主按钮橙色区分 */
 .lab-panel .lb button[aria-pressed="true"]{
   border-color:rgba(120,220,255,.5);
   color:rgb(150,225,255);
@@ -486,6 +514,42 @@ body.lab .lab-panel{opacity:1;transform:none;pointer-events:auto;}
   display:none;
 }
 body.lab .lab-tools{display:block;}
+
+/* ---------- E2：引导卡片 ---------- */
+.tut{
+  position:fixed;
+  top:clamp(64px,9vh,104px);
+  left:50%;
+  z-index:14;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:11px 14px 11px 18px;
+  background:rgba(10,10,14,.9);
+  border:1px solid rgba(255,176,102,.45);
+  color:rgba(236,231,221,.85);
+  font-size:10px;
+  letter-spacing:.16em;
+  white-space:nowrap;
+  opacity:0;
+  transform:translate(-50%,-10px);
+  pointer-events:none;
+  transition:opacity .45s ease,transform .45s ease;
+}
+.tut.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
+.tut .n{color:var(--accent);letter-spacing:.1em;}
+.tut #tutSkip{
+  padding:2px 8px;
+  font-size:10px;
+  letter-spacing:0;
+  background:transparent;
+  border:1px solid rgba(236,231,221,.2);
+}
+.tut #tutSkip:hover{
+  color:var(--ink);
+  border-color:rgba(236,231,221,.45);
+  background:transparent;
+}
 
 /* ---------- 顶部警告 ---------- */
 #warn{
@@ -690,7 +754,7 @@ body.falling .fall{opacity:1;visibility:visible;}
     <b>光线扭曲开关</b>&nbsp;&nbsp;只影响视角渲染的弯曲程度；实验室中发射的光线永远按完整广义相对论积分，飞船所受引力也不受影响。
   </div>
   <div class="formula">
-    <b>艺术化声明</b>&nbsp;&nbsp;观察者速度与光速之比使用有效常数 C=12（而非真实 c），回拉力场 55 Rs 为工程边界，并非物理。盘内缘略渗入 ISCO 以内的坠落区；条纹周期性重构为艺术化处理。
+    <b>艺术化声明</b>&nbsp;&nbsp;观察者速度与光速之比使用有效常数 C=12（而非真实 c），回拉力场 55 Rs 为工程边界，并非物理。盘内缘略渗入 ISCO 以内的坠落区；条纹周期性重构为艺术化处理。引擎极速 0.5c（约 149,896 km/s）· 稳定器向内坠速上限 0.3c（约 89,938 km/s）· 速度读数按有效光速换算。
   </div>
   <div class="formula">
     <b>一个巧合</b>&nbsp;&nbsp;在 r₀ = 3 Rs 处发射光线，临界角 ψ 恰好是 45.000°——因为 √(1−1/3) = √(2/3)，而 sin45° = 1/√2。
@@ -703,7 +767,8 @@ body.falling .fall{opacity:1;visibility:visible;}
   </div>
   <div class="formula">
     <b>光线实验室</b>&nbsp;&nbsp;自由飞行与点击追踪为体验性模拟；测地线积分为史瓦西近似，观察者频移为静态近似。<br>
-    <b>稳定器</b>&nbsp;&nbsp;开启后隔离引力与潮汐加速度，可悬停观察光子球；但事件视界不豁免——视界不是力，是时空几何，越过即信号中断。频移与音高照常随位置变化：光不认稳定器。
+    <b>稳定器</b>&nbsp;&nbsp;开启后抵消引力（预算 0.135 Rs/s²）：10 Rs 外完全悬停，以内被逐步压倒；向内坠速封顶 0.3c——只限速、不提速，切向与向外仍可达引擎极速。潮汐与事件视界均不豁免：视界不是力，是时空几何，越过即信号中断。频移与音高照常随位置变化：光不认稳定器。<br>
+    <b>观测挑战与引导</b>&nbsp;&nbsp;五项挑战与四步引导的进度只记录在本地浏览器，不上传数据。
   </div>
 </aside>
 
@@ -761,17 +826,20 @@ body.falling .fall{opacity:1;visibility:visible;}
 
 <div class="lab-panel" id="labPanel">
   <div class="lt">光线实验室</div>
-  <div class="li">点击放置光球 · 拖动箭头移动 · 拖动尖端瞄准 · 按住 P 预览 · C 跟踪光线 · V 稳定器</div>
+  <div class="li">点击放置光球 · 拖动尖端瞄准 · WASD/QE 飞行 · 按住 P 预览 · C 跟踪光线 · V 稳定器</div>
   <div class="lr">
     <span>r</span><b id="labR">26.0</b><small>Rs</small>
     <span>状态</span><b id="labState">自由飞行</b>
     <span>缠绕</span><b id="labWind">—</b>
+    <span>偏折</span><b id="labDef">—</b><small>°</small>
   </div>
   <div class="lr">
     <span>ψ</span><b id="labPsi">—</b>
     <span>b</span><b id="labB">—</b><small>Rs</small>
     <span>时间尺度</span><b id="labScale">—</b>
+    <span>速度</span><b id="labV">0</b><small>km/s</small>
   </div>
+  <div class="lch" id="chRow" aria-label="观测挑战进度"></div>
   <div class="lb" id="presetRow">
     <button data-preset="0">指向黑洞</button>
     <button data-preset="1">切向</button>
@@ -780,7 +848,7 @@ body.falling .fall{opacity:1;visibility:visible;}
     <button data-preset="4">绕 2 圈</button>
   </div>
   <div class="lb">
-    <button id="btnStab" aria-pressed="false">稳定器 关</button>
+    <button id="btnStab" aria-pressed="false" title="抵消预算 10 Rs · 向内坠速上限 0.3c · 潮汐与视界不豁免">稳定器 关</button>
   </div>
   <div class="lb">
     <button id="btnReplay" class="primary">开始模拟</button>
@@ -798,6 +866,12 @@ body.falling .fall{opacity:1;visibility:visible;}
 </div>
 
 <div class="caption" id="caption"></div>
+
+<div class="tut" id="tut">
+  <span class="n" id="tutN">1/4</span>
+  <span id="tutTxt"></span>
+  <button id="tutSkip" aria-label="跳过引导">✕</button>
+</div>
 
 <div class="loader" id="loader">
   <div class="t">事件视界</div>
@@ -843,6 +917,7 @@ uniform float uGrid3;
 uniform float uGravRing;
 uniform float uRefEarth;
 uniform float uRefNep;
+uniform float uRefine;
 
 out vec4 fragColor;
 
@@ -1129,8 +1204,8 @@ void main(){
     if (r > 60.0 && dot(p, v) > 0.0) break;
 
     float dt = clamp(r * 0.045, 0.02, 0.50);
-    /* 光子球附近细化步长，让二次/三次像显形 */
-    if (r > 1.35 && r < 2.4) dt *= 0.35;
+    /* 光子球附近细化步长，让二次/三次像显形（细化系数随画质档位变化） */
+    if (r > 1.35 && r < 2.4) dt *= uRefine;
 
     vec3 acc = (-1.5 * h2 / (r2 * r2 * r)) * p * uGravity;
     v += acc * dt;
@@ -1414,7 +1489,8 @@ const uScene = {
   grid3: U(progScene, 'uGrid3'),
   gravRing: U(progScene, 'uGravRing'),
   refEarth: U(progScene, 'uRefEarth'),
-  refNep: U(progScene, 'uRefNep')
+  refNep: U(progScene, 'uRefNep'),
+  refine: U(progScene, 'uRefine')
 };
 const uBright = {
   tex: U(progBright, 'uTex'),
@@ -1481,7 +1557,6 @@ function makeTarget(w, h){
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
   if (!ok && useFloat){
-    /* RGBA16F 帧缓冲不完整：清理后自动回退 RGBA8 重试 */
     gl.deleteTexture(tex);
     gl.deleteFramebuffer(fb);
     floatOK = false;
@@ -1502,13 +1577,22 @@ let wasAccum = false;
    画质 / 尺寸
    ============================================================ */
 const QUALITY = [
-  { label: '低', scale: 0.50, steps: 150, maxPixels: 0.95e6 },
-  { label: '中', scale: 0.75, steps: 210, maxPixels: 1.70e6 },
-  { label: '高', scale: 1.00, steps: 280, maxPixels: 2.50e6 }
+  { label: '低',   scale: 0.50, steps: 150, maxPixels: 0.95e6, refine: 0.35, accum: 24 },
+  { label: '中',   scale: 0.75, steps: 210, maxPixels: 1.70e6, refine: 0.35, accum: 24 },
+  { label: '高',   scale: 1.00, steps: 280, maxPixels: 2.50e6, refine: 0.35, accum: 24 },
+  { label: '顶级', scale: 1.00, steps: 330, maxPixels: 3.80e6, refine: 0.30, accum: 32 },
+  { label: '极致', scale: 1.00, steps: 380, maxPixels: 8.50e6, refine: 0.26, accum: 48 }
 ];
 let qIndex = 2;
 const qp = new URLSearchParams(location.search);
-if (qp.has('q')) qIndex = Math.max(0, Math.min(2, parseInt(qp.get('q'), 10) || 0));
+if (qp.has('q')){
+  qIndex = Math.max(0, Math.min(QUALITY.length - 1, parseInt(qp.get('q'), 10) || 0));
+} else {
+  const px = window.innerWidth * window.innerHeight
+    * Math.pow(Math.min(window.devicePixelRatio || 1, 2), 2);
+  if (px > 6.0e6) qIndex = 4;
+  else if (px > 2.8e6) qIndex = 3;
+}
 
 function resize(){
   const q = QUALITY[qIndex];
@@ -1558,6 +1642,10 @@ function resize(){
   const eh = Math.max(2, Math.floor(h / 16));
   bloomE = makeTarget(ew, eh);
   bloomF = makeTarget(ew, eh);
+
+  /* 注意：必须 getElementById，首次 resize() 执行时 const btnQuality 尚未声明（TDZ） */
+  const bq = document.getElementById('btnQuality');
+  if (bq) bq.title = '渲染 ' + w + '×' + h + ' · ' + (w * h / 1e6).toFixed(1) + ' MP';
 }
 window.addEventListener('resize', resize);
 resize();
@@ -1708,16 +1796,23 @@ const keysDown = new Set();
 let lastAudioLink = 0;
 let lastReadout = 0;
 
-/* 稳定器：隔离引力与潮汐，视界不豁免 */
+/* 稳定器：抵消引力（预算封顶）+ 向内坠速封顶；潮汐与视界不豁免 */
 let stabilizer = false;
+
+/* E3-⑤ 悬停计时；E2 引导计时 */
+let hoverT = 0;
+let tutT = 0;
 
 /* 镜头跟踪 */
 let followCam = null;
 
+/* 0.5c 锁死版：引擎、引力、稳定器统一封顶 */
 const PHYS = {
   GRAV_K: 13.5,
-  THRUST: 2.6,
-  V_MAX: 6,
+  THRUST: 8.1,     /* 稳态 = 8.1 / 1.35 = 6.0 Rs/s，恰好压在 0.5c */
+  V_MAX: 6,        /* 全局极速 0.5c：引擎、引力、稳定器统一封顶 */
+  V_FALL: 3.6,     /* 稳定器：向内坠速封顶 0.3c */
+  A_HOLD: 0.135,   /* 抵消预算：引力 ≤0.135 时全额抵消 → 悬停半径 10 Rs */
   DAMP: 1.35,
   R_RECALL: 55,
   C_EFF: 12
@@ -1771,16 +1866,15 @@ function setVirtualCursor(x, y){
   vCursor.style.transform = 'translate(' + vCX.toFixed(1) + 'px,' + vCY.toFixed(1) + 'px) translate(-50%,-50%)';
 }
 
-/* R1：统一「转头」约定——鼠标左移 → 向左看（实验室与主视角同步翻转 X 轴）
-   指针锁定后走 movementX，天然是 FPS 心智模型；两轴语义必须一致。 */
+/* 统一「转头」约定：鼠标左移 → 向左看 */
 function applyDrag(dx, dy){
   if (labMode){
-    labYaw -= dx * 0.0052;        /* 鼠标左移 → 向左看 */
-    labPitch += dy * 0.0042;      /* 鼠标下移 → 向下看 */
+    labYaw -= dx * 0.0052;
+    labPitch += dy * 0.0042;
     labPitch = Math.max(-1.55, Math.min(1.55, labPitch));
     return;
   }
-  cam.tYaw -= dx * 0.0052;        /* 主视角同步：拖拽方向 = 转头方向 */
+  cam.tYaw -= dx * 0.0052;
   cam.tPitch += dy * 0.0042;
   lastInteract = performance.now();
 }
@@ -1794,13 +1888,11 @@ canvas.addEventListener('pointerdown', (e) => {
   if (dragging && e.pointerId !== activePointerId) return;
   if (demoOn) setDemo(false);
 
-  /* 跟踪中：仅退出，不拖拽、不放置 */
   if (labMode && followCam){
     if (followCam.phase !== 'return') beginReturn();
     return;
   }
 
-  /* 实验室：gizmo 命中测试优先于「放置新光球」 */
   if (labMode && orb && !death){
     const hit = beginGizmoDrag(e.clientX, e.clientY);
     if (hit){
@@ -1841,7 +1933,6 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!dragging || e.pointerId !== activePointerId) return;
 
-  /* gizmo 拖拽：不转相机 */
   if (editDrag){
     moveGizmoDrag(e.clientX, e.clientY);
     return;
@@ -1880,7 +1971,6 @@ function endDrag(e){
   if (e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
 
   const wasEdit = !!editDrag;
-  /* R2：锁定期间 clientX/clientY 冻结，moved 会失真——先记下是否已升级为「转头」 */
   const wasLock = lockRequested;
   const moved = Math.hypot((e ? e.clientX : lastX) - downX, (e ? e.clientY : lastY) - downY);
 
@@ -1897,7 +1987,6 @@ function endDrag(e){
     try { document.exitPointerLock(); } catch (_) {}
   }
 
-  /* 点击（位移 < 6px 且未升级为转头）才放置光球——对所有指针类型一视同仁 */
   if (labMode && !wasEdit && moved < 6 && !wasLock && !death && !followCam){
     placeOrb(e.clientX, e.clientY);
   }
@@ -1932,22 +2021,7 @@ document.addEventListener('pointermove', () => {
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   if (demoOn) setDemo(false);
-
-  /* 实验室：滚轮 dolly（跟踪中忽略） */
-  if (labMode){
-    if (followCam) return;
-    const st = -e.deltaY * 0.012;
-    const f = labFwd();
-    labPos = [labPos[0]+f[0]*st, labPos[1]+f[1]*st, labPos[2]+f[2]*st];
-    const rr = vlen(labPos);
-    if (rr < 1.05){
-      const k = 1.05 / Math.max(rr, 1e-4);
-      labPos = [labPos[0]*k, labPos[1]*k, labPos[2]*k];
-    }
-    uiLastMove = performance.now();
-    return;
-  }
-
+  if (labMode) return; /* 实验室禁用滚轮：移动只走 WASD 物理引擎 */
   cancelIntro();
   uiLastMove = performance.now();
   cam.tDist = Math.max(MIN_DIST, Math.min(MAX_DIST, cam.tDist * Math.exp(e.deltaY * 0.0011)));
@@ -1957,14 +2031,13 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (death) return;                     /* 死亡期间锁输入 */
+  if (death) return;
   cancelIntro();
   uiLastMove = performance.now();
   if (soundOn) initAudio();
   if (labMode) keysDown.add(e.key.toLowerCase());
 
   if (labMode && orb){
-    /* ψ 调整 */
     if (e.code === 'ArrowUp' || e.code === 'ArrowDown'){
       e.preventDefault();
       const step = (e.shiftKey ? 0.01 : 0.1) * Math.PI / 180;
@@ -1972,21 +2045,18 @@ window.addEventListener('keydown', (e) => {
       setOrbDir(dirFromPsi(orbPsi, orbPhi));
       return;
     }
-    /* 轨道面旋转 */
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight'){
       e.preventDefault();
       orbPhi += (e.code === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 0.005 : 0.05);
       setOrbDir(dirFromPsi(orbPsi, orbPhi));
       return;
     }
-    /* R：光球回默认位 + 飞船回入口 + 速度清零 */
     if (e.key === 'r' || e.key === 'R'){
       resetOrbAndShip();
       return;
     }
   }
 
-  /* 实验室无光球时 R 兜底：回入口 */
   if (labMode && !orb && (e.key === 'r' || e.key === 'R')){
     labPos = [labEntry[0], labEntry[1], labEntry[2]];
     labVel = [0, 0, 0];
@@ -2024,10 +2094,8 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'c' || e.key === 'C'){
     if (labMode && !death) followCam ? exitFollow() : startFollow();
   } else if (e.key === 'v' || e.key === 'V'){
-    /* R4-⑨：稳定器快捷键 */
     if (labMode && !death) setStabilizer(!stabilizer);
   } else if (e.key === 'Escape'){
-    /* R3：依次收起关于页 / 工具面板 / 退出跟踪（指针锁定中的 Esc 由浏览器消费） */
     if (about.classList.contains('open')) setAbout(false);
     else if (tools.classList.contains('open')) setTools(false);
     else if (followCam) exitFollow();
@@ -2475,13 +2543,133 @@ const labPsiEl = document.getElementById('labPsi');
 const labBEl = document.getElementById('labB');
 const labScaleEl = document.getElementById('labScale');
 
-/* R4-③：稳定器开关 */
+/* 速度读数：km/s 换算（1c = 299,792 km/s） */
+const labVEl = document.getElementById('labV');
+function fmtKms(fracC){
+  const kms = Math.max(0, fracC) * 299792.458;
+  return Math.round(kms).toLocaleString('en-US');
+}
+
+/* E1：偏折读数元素 */
+const labDefEl = document.getElementById('labDef');
+
+/* ============================================================
+   E3：观测挑战模块
+   ============================================================ */
+const CHALLENGES = [
+  { key: 'escape',  name: '首次逃逸',   tip: '发射一条成功逃逸的光线' },
+  { key: 'deflect', name: '大偏折',     tip: '逃逸光线偏折角 δ ≥ 30°' },
+  { key: 'photon',  name: '光子球之吻', tip: '光线掠过光子球（1.4–1.6 Rs）' },
+  { key: 'wind',    name: '缠绕逃逸',   tip: '绕黑洞 ≥ 1 圈后逃逸' },
+  { key: 'hover',   name: '引力悬停',   tip: '开启稳定器，在 10–14 Rs 悬停 1.5 秒' }
+];
+let chState = {};
+try {
+  const raw = localStorage.getItem('eh_ch');
+  if (raw) chState = JSON.parse(raw) || {};
+} catch (_) { chState = {}; }
+
+function saveCh(){
+  try { localStorage.setItem('eh_ch', JSON.stringify(chState)); } catch (_) {}
+}
+
+function renderChRow(){
+  const row = document.getElementById('chRow');
+  if (!row) return;
+  let html = '<em>观测挑战</em>';
+  for (let i = 0; i < CHALLENGES.length; i++){
+    const c = CHALLENGES[i];
+    html += '<i class="' + (chState[c.key] ? 'on' : '') + '" title="' + c.name + ' · ' + c.tip + '"></i>';
+  }
+  row.innerHTML = html;
+}
+renderChRow();
+
+function unlockCh(key){
+  if (chState[key]) return;
+  chState[key] = true;
+  saveCh();
+  renderChRow();
+  const c = CHALLENGES.find(x => x.key === key);
+  captionEl.textContent = '挑战达成 · ' + c.name;
+  captionEl.classList.add('on');
+  clearTimeout(captionTimer);
+  captionTimer = setTimeout(() => captionEl.classList.remove('on'), 3000);
+}
+
+/* 仅正式「开始模拟」计入；预览（按住 P）不触发 */
+function judgeTrace(res){
+  if (!res || res.end !== 'escaped') return;
+  unlockCh('escape');
+  if (isFinite(res.deflect) && res.deflect >= 30 * Math.PI / 180) unlockCh('deflect');
+  if (res.photon) unlockCh('photon');
+  if (res.wind >= 1) unlockCh('wind');
+}
+
+/* ============================================================
+   E2：首次引导模块（四步状态机）
+   ============================================================ */
+const TUT_STEPS = [
+  '按住 W 向黑洞飞行，靠近些再松手',
+  '点击画面，在飞船前方放置光球',
+  '拖动箭头尖端瞄准，点击「开始模拟」',
+  '按 C 跟踪光线，随光坠入引力井'
+];
+let tutStep = -1;   /* -1 = 未加载 / 已完成 / 已跳过 */
+
+function tutLoad(){
+  try {
+    const raw = localStorage.getItem('eh_tut');
+    if (raw === null) return 0;          /* 新玩家：从第 0 步开始 */
+    const v = parseInt(raw, 10);
+    return isFinite(v) ? v : -1;
+  } catch (_) { return -1; }
+}
+function tutSave(v){
+  tutStep = v;
+  try { localStorage.setItem('eh_tut', String(v)); } catch (_) {}
+}
+function showTut(){
+  if (tutStep < 0 || tutStep >= TUT_STEPS.length){ hideTut(); return; }
+  document.getElementById('tutN').textContent = (tutStep + 1) + '/4';
+  document.getElementById('tutTxt').textContent = TUT_STEPS[tutStep];
+  document.getElementById('tut').classList.add('on');
+}
+function hideTut(){
+  document.getElementById('tut').classList.remove('on');
+}
+function tutNext(){
+  if (tutStep < 0) return;
+  const next = tutStep + 1;
+  if (next >= TUT_STEPS.length){
+    tutSave(-1);
+    hideTut();
+    captionEl.textContent = '引导完成 · 剩下的交给好奇心';
+    captionEl.classList.add('on');
+    clearTimeout(captionTimer);
+    captionTimer = setTimeout(() => captionEl.classList.remove('on'), 3400);
+  } else {
+    tutSave(next);
+    showTut();
+    tutT = 0;
+  }
+}
+function tutSkip(){
+  tutSave(-1);
+  hideTut();
+}
+document.getElementById('tutSkip').addEventListener('click', (e) => {
+  e.stopPropagation();
+  tutSkip();
+});
+
+/* 稳定器开关 */
 function setStabilizer(on){
   stabilizer = on;
   btnStab.textContent = on ? '稳定器 开' : '稳定器 关';
   btnStab.setAttribute('aria-pressed', String(on));
   if (on && labMode && !death){
-    captionEl.textContent = '稳定器已启动 · 引力与潮汐已隔离';
+    captionEl.textContent = '稳定器已启动 · 抵抗力 0.3c';
     captionEl.classList.add('on');
     clearTimeout(captionTimer);
     captionTimer = setTimeout(() => captionEl.classList.remove('on'), 2600);
@@ -2540,7 +2728,7 @@ function setLab(on){
     cancelIntro();
     setAnno(false);
     pullHintShown = false;
-    setStabilizer(false);              /* R4-⑧：进入即关闭态 */
+    setStabilizer(false);
     const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     labPos = [
       cam.dist * cp * Math.sin(cam.yaw),
@@ -2563,8 +2751,15 @@ function setLab(on){
     clearTraceCanvas();
     if (!gridTouched) setGrid(1);
     updateLabReadouts();
+
+    /* E2 挂点①：未完成则启动 / 续播 */
+    tutStep = tutLoad();
+    if (tutStep >= 0 && tutStep < TUT_STEPS.length) showTut();
+    else hideTut();
   } else {
-    setStabilizer(false);              /* R4-⑧：退出即关闭态 */
+    /* E2 挂点②：收起卡片（进度保留） */
+    hideTut();
+    setStabilizer(false);
     orb = null;
     trace = null;
     traces = [];
@@ -2619,6 +2814,9 @@ function placeOrb(cx, cy){
   syncPsiPhi();
   updateOrbReadout();
   updateLabReadouts();
+
+  /* E2 挂点③：步 1（放置光球）完成 */
+  if (tutStep === 1) tutNext();
 }
 
 function clampOrb(){
@@ -2715,7 +2913,6 @@ function windFor(psi){
 }
 
 function aimWind(n){
-  /* r < 1.5 时连切向都被捕获（r=1.5 处切向恰为临界），无逃逸解 */
   if (vlen(orb.pos) < 1.55){
     setOrbDir(dirFromPsi(Math.PI / 2, orbPhi));
     return;
@@ -2748,7 +2945,6 @@ document.getElementById('presetRow').addEventListener('click', (e) => {
 btnReplay.addEventListener('click', () => {
   if (!orb || death) return;
   killFollow();
-  /* 旧轨迹转幽灵 */
   if (trace){
     traces.push(trace);
     if (traces.length > 12) traces.shift();
@@ -2760,11 +2956,20 @@ btnReplay.addEventListener('click', () => {
     end: res.end,
     photon: res.photon,
     photonIndex: res.photonIndex,
+    deflect: res.deflect,
+    b: res.b,
     dir: [orb.dir[0], orb.dir[1], orb.dir[2]],
     org: [orb.pos[0], orb.pos[1], orb.pos[2]],
     t: 0
   };
   labSub = 'sim';
+
+  /* E3：正式模拟计入挑战判定（预览不计入） */
+  judgeTrace(res);
+
+  /* E2 挂点④：步 2（瞄准并开始模拟）完成 */
+  if (tutStep === 2) tutNext();
+
   updateLabReadouts();
 });
 
@@ -2800,13 +3005,18 @@ function integrateRay(o, d, maxSteps){
   let photon = null;
   let photonIndex = -1;
 
+  /* E1：累计方向转角（相邻两步单位速度向量夹角之和） */
+  let turn = 0;
+  let pvx = vx, pvy = vy, pvz = vz, pvn = 1;
+
   const steps = maxSteps || 4000;
 
   for (let i = 0; i < steps; i++){
     const r = Math.sqrt(px * px + py * py + pz * pz);
-    if (r < 1.0) return { pts, wind: dphi / TAU, end: 'captured', photon, photonIndex };
-    if (r > 60 && (px * vx + py * vy + pz * vz) > 0) return { pts, wind: dphi / TAU, end: 'escaped', photon, photonIndex };
+    if (r < 1.0) return { pts, wind: dphi / TAU, end: 'captured', photon, photonIndex, deflect: turn, b: Lmag };
+    if (r > 60 && (px * vx + py * vy + pz * vz) > 0) return { pts, wind: dphi / TAU, end: 'escaped', photon, photonIndex, deflect: turn, b: Lmag };
 
+    /* 物理端 0.35 故意保留：实验室轨迹必须与画质档位无关 */
     let dt = Math.min(0.5, Math.max(0.02, r * 0.045));
     if (r > 1.35 && r < 2.4) dt *= 0.35;
 
@@ -2818,6 +3028,14 @@ function integrateRay(o, d, maxSteps){
     px += vx * dt;
     py += vy * dt;
     pz += vz * dt;
+
+    /* E1：位置更新后累加本步方向转角（acos 前 clamp 防浮点越界） */
+    const vn = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    if (pvn > 1e-9 && vn > 1e-9){
+      const cd = (vx * pvx + vy * pvy + vz * pvz) / (vn * pvn);
+      turn += Math.acos(Math.max(-1, Math.min(1, cd)));
+    }
+    pvx = vx; pvy = vy; pvz = vz; pvn = vn;
 
     /* 累积方位角：角速度 = L / r² */
     const rNew = Math.sqrt(px * px + py * py + pz * pz);
@@ -2833,7 +3051,7 @@ function integrateRay(o, d, maxSteps){
     if ((i & 1) === 0) pts.push([px, py, pz]);
     if (pts.length > 2400) break;
   }
-  return { pts, wind: dphi / TAU, end: 'lost', photon, photonIndex };
+  return { pts, wind: dphi / TAU, end: 'lost', photon, photonIndex, deflect: turn, b: Lmag };
 }
 
 /* ---------- 投影（跟踪时观察点为镜头） ---------- */
@@ -2857,8 +3075,8 @@ function gizmoHandles(){
   const d = vlen([orb.pos[0]-labPos[0], orb.pos[1]-labPos[1], orb.pos[2]-labPos[2]]);
   if (d < 1e-3) return null;
 
-  const L = 56 * d * th * 2 / h;      /* 屏幕恒定 56 px */
-  const wpp = d * th * 2 / h;         /* 每像素对应的世界长度 */
+  const L = 56 * d * th * 2 / h;
+  const wpp = d * th * 2 / h;
   const base = projectPoint(orb.pos, f, r, up, w, h, th);
   if (!base) return null;
 
@@ -2876,7 +3094,6 @@ function gizmoHandles(){
     out.push({ ...a, tip, sp, base, pxLen, faded: pxLen < 14, wpp, L });
   }
 
-  /* 短光线的金色尖端也要能命中 */
   const depth = Math.max(0.1, base.z);
   const aLen = Math.min(4, Math.max(0.8, 0.12 * depth));
   const aimSp = projectPoint(
@@ -2899,12 +3116,10 @@ function beginGizmoDrag(cx, cy){
   const g = gizmoHandles();
   if (!g) return null;
 
-  /* 金色尖端优先 */
   if (g.aimSp && Math.hypot(cx - g.aimSp.x, cy - g.aimSp.y) < 14){
     return { mode: 'aim', sx: cx, sy: cy };
   }
 
-  /* 其次是轴杆 */
   for (const hd of g.handles){
     if (hd.faded) continue;
     if (distToSegment(cx, cy, hd.base.x, hd.base.y, hd.sp.x, hd.sp.y) < 9){
@@ -2931,7 +3146,6 @@ function moveGizmoDrag(cx, cy){
     ];
     clampOrb();
   } else {
-    /* 视线平面求交：把尖端拖到屏幕上某点 → 更新方向 */
     const dir = screenRay(cx, cy);
     const f = labFwd();
     const toOrb = [orb.pos[0] - labPos[0], orb.pos[1] - labPos[1], orb.pos[2] - labPos[2]];
@@ -2948,34 +3162,36 @@ function moveGizmoDrag(cx, cy){
   updateOrbReadout();
 }
 
-/* ---------- 飞船力学 ---------- */
+/* ---------- 飞船力学（0.5c 锁死版） ---------- */
 function stepShip(dt){
   const r = vlen(labPos);
   if (r < 1e-4) return;
-
-  const rg = rGrav();
   let ax = 0, ay = 0, az = 0;
 
-  /* 引力：仅 r < rGrav() 生效，0.5 Rs 平滑过渡；稳定器开启时完全隔离 */
-  const gk = stabilizer ? 0 : 1 - smoothstep(rg - 0.5, rg, r);
-  if (gk > 0){
-    const g = PHYS.GRAV_K / (r * r) * gk;
-    ax -= labPos[0] / r * g;
-    ay -= labPos[1] / r * g;
-    az -= labPos[2] / r * g;
-  }
+  /* 引力：全局 1/r²，无半径门控（r=26 松手也会缓慢内漂） */
+  const g = PHYS.GRAV_K / (r * r);
+  /* 稳定器：抵消引力但封顶 A_HOLD——10 Rs 外完全悬停，以内被逐步压倒 */
+  const gNet = stabilizer ? Math.max(0, g - PHYS.A_HOLD) : g;
+  ax -= labPos[0] / r * gNet;
+  ay -= labPos[1] / r * gNet;
+  az -= labPos[2] / r * gNet;
 
-  /* 推力 */
+  /* 推力：沿推力方向接近 0.5c 时饱和——随时可刹车，无稳定器加成 */
   const boost = keysDown.has('shift') ? 2.5 : 1;
   const T = PHYS.THRUST * boost;
   const f = shipFwd();
-  const rt = [Math.cos(labYaw), 0, -Math.sin(labYaw)];
-  if (keysDown.has('w')){ ax += f[0]*T; ay += f[1]*T; az += f[2]*T; }
-  if (keysDown.has('s')){ ax -= f[0]*T; ay -= f[1]*T; az -= f[2]*T; }
-  if (keysDown.has('d')){ ax += rt[0]*T; az += rt[2]*T; }
-  if (keysDown.has('a')){ ax -= rt[0]*T; az -= rt[2]*T; }
-  if (keysDown.has('e')) ay += T;
-  if (keysDown.has('q')) ay -= T;
+  const rgt = [Math.cos(labYaw), 0, -Math.sin(labYaw)];
+  const push = (dx, dy, dz) => {
+    const vAlong = labVel[0]*dx + labVel[1]*dy + labVel[2]*dz;
+    const s = 1 - smoothstep(PHYS.V_MAX * 0.97, PHYS.V_MAX, vAlong);
+    ax += dx * T * s; ay += dy * T * s; az += dz * T * s;
+  };
+  if (keysDown.has('w')) push(f[0], f[1], f[2]);
+  if (keysDown.has('s')) push(-f[0], -f[1], -f[2]);
+  if (keysDown.has('d')) push(rgt[0], 0, rgt[2]);
+  if (keysDown.has('a')) push(-rgt[0], 0, -rgt[2]);
+  if (keysDown.has('e')) push(0, 1, 0);
+  if (keysDown.has('q')) push(0, -1, 0);
 
   /* 阻尼 */
   ax -= labVel[0] * PHYS.DAMP;
@@ -2991,7 +3207,7 @@ function stepShip(dt){
     az -= labPos[2] / r * fr;
   }
 
-  /* 盘面气垫（稳定器不影响） */
+  /* 盘面气垫 */
   if (Math.abs(labPos[1]) < 0.35){
     ay += (labPos[1] >= 0 ? 1 : -1) * 6.0;
   }
@@ -3000,10 +3216,22 @@ function stepShip(dt){
   labVel[1] += ay * dt;
   labVel[2] += az * dt;
 
+  /* 稳定器：向内坠速封顶 0.3c——无论坠速来自引力还是引擎 */
+  if (stabilizer){
+    const vr = (labVel[0]*labPos[0] + labVel[1]*labPos[1] + labVel[2]*labPos[2]) / r;
+    if (vr < -PHYS.V_FALL){
+      const e = -vr - PHYS.V_FALL;
+      labVel[0] += labPos[0] / r * e;
+      labVel[1] += labPos[1] / r * e;
+      labVel[2] += labPos[2] / r * e;
+    }
+  }
+
+  /* 全局极速 0.5c：引擎、引力、稳定器统一封顶 */
   const sp = vlen(labVel);
   if (sp > PHYS.V_MAX){
     const k = PHYS.V_MAX / sp;
-    labVel = [labVel[0]*k, labVel[1]*k, labVel[2]*k];
+    labVel[0] *= k; labVel[1] *= k; labVel[2] *= k;
   }
 
   labPos[0] += labVel[0] * dt;
@@ -3039,7 +3267,7 @@ function replayIntro(){
   death = null;
   uDeathVal = 0;
   document.body.classList.remove('falling');
-  setLab(false);                        /* 内含 setStabilizer(false) */
+  setLab(false);
   document.body.classList.remove('show-title', 'show-hud');
   introTitle = false;
   introHud = false;
@@ -3077,9 +3305,9 @@ function startFollow(){
     captionTimer = setTimeout(() => captionEl.classList.remove('on'), 2600);
     return;
   }
-  trace.t = 0; /* 从头完整播放 */
+  trace.t = 0;
   const L = vcross(trace.org, trace.dir);
-  const up = vlen(L) > 1e-6 ? vnorm(L) : [0, 1, 0]; /* 轨道面法向：守恒、全程稳定 */
+  const up = vlen(L) > 1e-6 ? vnorm(L) : [0, 1, 0];
   const d0 = vnorm([
     trace.pts[1][0]-trace.pts[0][0],
     trace.pts[1][1]-trace.pts[0][1],
@@ -3102,6 +3330,9 @@ function startFollow(){
     startFwd: null
   };
   btnFollow.textContent = '退出跟踪';
+
+  /* E2 挂点⑤：步 3（跟踪光线）完成 */
+  if (tutStep === 3) tutNext();
 }
 
 function beginReturn(){
@@ -3126,7 +3357,6 @@ function updateFollow(dt){
     followCam.retT += dt;
     const u = smoothstep(0, 1, Math.min(1, followCam.retT / followCam.retDur));
     followCam.pos = lerp3(followCam.startPos, labPos, u);
-    /* 目标朝向取飞船自身前向，不能用 labFwd()（那会返回镜头自己） */
     followCam.fwd = vnorm(lerp3(followCam.startFwd, shipFwd(), u));
     if (u >= 1) killFollow();
     return;
@@ -3162,7 +3392,6 @@ function drawOrb(){
   const sp = projectPoint(orb.pos, f, r, up, w, h, th);
   if (!sp) return;
 
-  /* 短光线：长度按视深缩放 */
   const depth = Math.max(0.1, sp.z);
   const len = Math.min(4, Math.max(0.8, 0.12 * depth));
   const tipW = [orb.pos[0] + orb.dir[0]*len, orb.pos[1] + orb.dir[1]*len, orb.pos[2] + orb.dir[2]*len];
@@ -3179,7 +3408,6 @@ function drawOrb(){
     traceCtx.lineTo(tp.x, tp.y);
     traceCtx.stroke();
 
-    /* 金色箭头尖端 */
     const ang = Math.atan2(tp.y - sp.y, tp.x - sp.x);
     const ah = 7;
     traceCtx.fillStyle = 'rgba(255,210,150,.85)';
@@ -3191,7 +3419,6 @@ function drawOrb(){
     traceCtx.fill();
   }
 
-  /* 发光圆点 */
   traceCtx.shadowBlur = 14;
   traceCtx.shadowColor = 'rgba(255,200,140,.95)';
   traceCtx.fillStyle = 'rgba(255,240,215,.98)';
@@ -3200,7 +3427,6 @@ function drawOrb(){
   traceCtx.fill();
   traceCtx.restore();
 
-  /* ψ / b 标签 */
   traceCtx.fillStyle = 'rgba(236,231,221,.72)';
   traceCtx.font = '9px ui-monospace, monospace';
   const rr = vlen(orb.pos);
@@ -3213,7 +3439,6 @@ function drawGizmo(){
   const g = gizmoHandles();
   if (!g) return;
 
-  /* 播放中淡出 */
   const dim = (trace && trace.t < 1 && labSub === 'sim') ? 0.3 : 1;
 
   for (const hd of g.handles){
@@ -3275,7 +3500,6 @@ function drawTrace(dt){
   const th = Math.tan(FOV / 2);
   const riding = !!followCam;
 
-  /* 历史幽灵：抽稀到每条 ≤300 段 */
   for (let i = 0; i < traces.length; i++){
     const t = traces[i];
     const n = t.pts.length;
@@ -3297,22 +3521,18 @@ function drawTrace(dt){
     traceCtx.restore();
   }
 
-  /* 预览：淡线、无头部 */
   if (previewTrace && previewTrace.pts.length){
     drawPolyline(previewTrace.pts, 0, previewTrace.pts.length, 'rgba(255,200,150,.28)', 1.0, [4, 5]);
   }
 
-  /* 最新一条 */
   if (!trace || !trace.pts.length){
     drawGizmo();
     drawOrb();
     return;
   }
 
-  /* 追踪时放慢播放 */
   trace.t = Math.min(1, trace.t + dt * (riding ? 0.16 : 0.28));
 
-  /* 参考虚线：锚定发射点 trace.org，跟踪时隐藏 */
   if (!riding){
     traceCtx.save();
     traceCtx.setLineDash([3, 7]);
@@ -3335,12 +3555,10 @@ function drawTrace(dt){
     traceCtx.restore();
   }
 
-  /* 黑球遮挡圆：半径随 warp 缩放，距离取镜头位置 */
   const o = projectPoint([0, 0, 0], f, r, up, w, h, th);
   const camR = vlen(followCam ? followCam.pos : labPos);
   const shadowR = (1 + 1.598 * warp) / Math.max(camR, 0.1) / th * (h / 2);
 
-  /* 俘获截面虚线圈（warp<1 且非跟踪时可见） */
   if (o && warp < 0.99 && !riding){
     traceCtx.save();
     traceCtx.setLineDash([4, 6]);
@@ -3376,7 +3594,6 @@ function drawTrace(dt){
     prev = sp;
   }
 
-  /* 头部光点与实时读数 */
   const hi = Math.min(upto - 1, n - 1);
   const hp = projectPoint(trace.pts[hi], f, r, up, w, h, th);
   if (hp && !(o && hp.z > o.z && Math.hypot(hp.x - o.x, hp.y - o.y) < shadowR)){
@@ -3395,7 +3612,6 @@ function drawTrace(dt){
     traceCtx.fillText('r=' + vlen(head).toFixed(2) + ' Rs', hp.x + 8, hp.y - 6);
   }
 
-  /* 光子球金圈：只标记一次 */
   if (trace.photon && upto > trace.photonIndex){
     const pp = projectPoint(trace.photon, f, r, up, w, h, th);
     if (pp){
@@ -3415,18 +3631,29 @@ function drawTrace(dt){
     }
   }
 
-  /* 结局标注 */
+  /* 结局标注：逃逸行追加 δ（E1） */
   if (trace.t >= 1){
     const ep = projectPoint(trace.pts[n - 1], f, r, up, w, h, th);
     if (ep){
       const cap = trace.end === 'captured' || trace.end === 'lost';
       const wound = trace.wind >= 1;
+      const hasDef = !cap && isFinite(trace.deflect);
+      const defStr = hasDef ? (trace.deflect * 180 / Math.PI) : 0;
+
       const endColor = wound
         ? 'rgba(255,210,120,.95)'
         : (cap ? 'rgba(255,120,75,.95)' : 'rgba(145,230,255,.95)');
-      const endText = wound
-        ? (cap ? '缠绕捕获 · ' + trace.wind.toFixed(1) + ' 圈' : '缠绕逃逸 · ' + trace.wind.toFixed(1) + ' 圈')
-        : (cap ? '捕获 · 0 圈' : '逃逸');
+
+      let endText;
+      if (wound){
+        endText = cap
+          ? '缠绕捕获 · ' + trace.wind.toFixed(1) + ' 圈'
+          : '缠绕逃逸 · ' + trace.wind.toFixed(1) + ' 圈' + (hasDef ? ' · δ ' + Math.round(defStr) + '°' : '');
+      } else {
+        endText = cap
+          ? '捕获 · 0 圈'
+          : '逃逸' + (hasDef ? ' · δ ' + defStr.toFixed(1) + '°' : '');
+      }
 
       traceCtx.fillStyle = endColor;
       traceCtx.font = '9px ui-monospace, monospace';
@@ -3491,13 +3718,23 @@ function updateLabReadouts(){
   else if (labSub === 'sim') st = trace && trace.t < 1 ? '模拟中' : '模拟结束';
   else if (rad < 5) st = '临近视界';
 
-  /* 直线光学标注 */
   if (warp < 0.5) st += ' · 直线光学';
-  /* R4-⑦：稳定器标注 */
   if (stabilizer) st += ' · 稳定器';
 
   labStateEl.textContent = st;
   labWindEl.textContent = trace ? trace.wind.toFixed(1) + ' 圈' : '—';
+
+  /* E1：偏折读数——仅逃逸光线有定义 */
+  if (trace && trace.end === 'escaped' && isFinite(trace.deflect)){
+    labDefEl.textContent = (trace.deflect * 180 / Math.PI).toFixed(1);
+    const wf = (isFinite(trace.b) && trace.b > 1e-6)
+      ? (2 / trace.b) * 180 / Math.PI
+      : 0;
+    labDefEl.title = '实测方向转角 δ（自发射点起算）· 弱场全偏折 2Rs/b ≈ ' + wf.toFixed(1) + '°（自无穷远起算；自近心点发射约承受一半）';
+  } else {
+    labDefEl.textContent = '—';
+    labDefEl.title = '捕获光线无渐近方向，偏折无定义';
+  }
 
   const tu = timeUnitSec();
   labScaleEl.textContent = tu < 1
@@ -3507,6 +3744,11 @@ function updateLabReadouts(){
       : (tu / 60).toFixed(1) + ' min';
 
   updateOrbReadout();
+
+  /* 速度读数：km/s 显示 + tooltip 保留 c 份额 */
+  const frac = vlen(labVel) / PHYS.C_EFF;
+  labVEl.textContent = fmtKms(frac);
+  labVEl.title = frac.toFixed(2) + ' c';
 }
 
 /* ============================================================
@@ -3605,32 +3847,21 @@ function frame(now){
       if (death.t >= ramp * 0.6) document.body.classList.add('falling');
       if (death.t >= total) replayIntro();
     } else if (followCam){
-      /* 跟踪优先：飞船、死亡判定、警告全部冻结 */
       updateFollow(dt);
     } else {
-      if (labSub === 'edit'){
-        /* 编辑态：运动学，便于精确取景 */
-        const spd = 11 * dt;
-        const sf = shipFwd();
-        const sr = [Math.cos(labYaw), 0, -Math.sin(labYaw)];
-        if (keysDown.has('w')){ labPos[0]+=sf[0]*spd; labPos[1]+=sf[1]*spd; labPos[2]+=sf[2]*spd; }
-        if (keysDown.has('s')){ labPos[0]-=sf[0]*spd; labPos[1]-=sf[1]*spd; labPos[2]-=sf[2]*spd; }
-        if (keysDown.has('d')){ labPos[0]+=sr[0]*spd; labPos[2]+=sr[2]*spd; }
-        if (keysDown.has('a')){ labPos[0]-=sr[0]*spd; labPos[2]-=sr[2]*spd; }
-        if (keysDown.has('e')) labPos[1] += spd;
-        if (keysDown.has('q')) labPos[1] -= spd;
-
-        /* 编辑态视界钳制 */
-        const rr = vlen(labPos);
-        if (rr < 1.05){
-          const k = 1.05 / Math.max(rr, 1e-4);
-          labPos = [labPos[0]*k, labPos[1]*k, labPos[2]*k];
-        }
-      } else {
-        stepShip(dt);
-      }
-
+      /* 编辑态同样走完整物理：放下光球后观察者照常被吸走 */
+      stepShip(dt);
       const rad = vlen(labPos);
+
+      /* E2 步 0：按住 W 累计 0.8 s */
+      if (tutStep === 0){
+        if (keysDown.has('w')){
+          tutT += dt;
+          if (tutT >= 0.8) tutNext();
+        } else {
+          tutT = 0;
+        }
+      }
 
       /* 回拉力场首次越过阈值只提示一次 */
       if (rad > PHYS.R_RECALL && !pullHintShown){
@@ -3641,11 +3872,17 @@ function frame(now){
         captionTimer = setTimeout(() => captionEl.classList.remove('on'), 3200);
       }
 
-      /* 死亡判定：潮汐让路于稳定器，视界不豁免（几何，不是力） */
-      if (labSub !== 'edit'){
-        const rt = rTidal();
-        if (!stabilizer && rt > 1.35 && rad < rt) triggerDeath(2);
-        else if (rad < 1.35) triggerDeath(1);
+      /* 潮汐 / 视界：编辑态与稳定器均不再豁免 */
+      const rt = rTidal();
+      if (rt > 1.35 && rad < rt) triggerDeath(2);
+      else if (rad < 1.35) triggerDeath(1);
+
+      /* E3-⑤ 引力悬停：稳定器 + 10–14 Rs + 近乎静止，连续 1.5 s */
+      if (!death && stabilizer && rad >= 10 && rad <= 14 && vlen(labVel) < 0.06){
+        hoverT += dt;
+        if (hoverT >= 1.5) unlockCh('hover');
+      } else {
+        hoverT = 0;
       }
 
       /* 警告条：迟滞 + 脉冲随深度加快 */
@@ -3656,9 +3893,8 @@ function frame(now){
       if (warnOn){
         const depth = Math.max(0, Math.min(1, (rg - rad) / Math.max(rg, 1e-3)));
         warnEl.style.setProperty('--pulse', (1.4 - 0.9 * depth).toFixed(2) + 's');
-        /* R4-⑥：稳定器开启时改文案 */
         if (stabilizer){
-          warnText.textContent = '强引力场 · 稳定器保护中';
+          warnText.textContent = '强引力场 · 稳定器对抗中';
         } else {
           const t = tideAt(rad);
           const tt = t >= 1000
@@ -3671,7 +3907,7 @@ function frame(now){
       }
     }
 
-    /* 按住 P 预览：每帧最多积分一次（跟踪中不预览） */
+    /* 按住 P 预览：每帧最多积分一次（跟踪中不预览，不触发挑战判定） */
     const wantPreview = keysDown.has('p') && !!orb && !death && !followCam;
     if (wantPreview !== previewOn){
       previewOn = wantPreview;
@@ -3735,6 +3971,7 @@ function frame(now){
   gl.uniform1f(uScene.fov, FOV);
   gl.uniform1f(uScene.gravity, warp);
   gl.uniform1i(uScene.steps, q.steps);
+  gl.uniform1f(uScene.refine, q.refine);
   gl.uniform1f(uScene.grid2, gridFade2);
   gl.uniform1f(uScene.grid3, gridFade3 * (gridState === 3 ? 0.6 : 1));
   gl.uniform1f(uScene.gravRing, rGrav());
@@ -3749,7 +3986,7 @@ function frame(now){
   if (accumulate){
     if (!wasAccum) accumFrames = 0;
     accumFrames++;
-    const alpha = 1 / Math.min(accumFrames, floatOK ? 24 : 8);
+    const alpha = 1 / Math.min(accumFrames, floatOK ? q.accum : 8);
     const src = histRT[histFront];
     const dst = histRT[1 - histFront];
 
