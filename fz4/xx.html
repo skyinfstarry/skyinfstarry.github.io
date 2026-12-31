@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星弦 · 一架以引力为弦的乐器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffd9a0'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:#04060d; }
+  body {
+    font-family:'Noto Serif SC','Songti SC','STSong',serif;
+    color:#e9dfcd; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  }
+  canvas { position:fixed; inset:0; display:block; }
+  #bg   { z-index:0; opacity:0; transition:opacity 2.2s ease; }
+  #bg.on{ opacity:1; }
+  #main { z-index:1; touch-action:none; cursor:crosshair; }
+
+  .layer { position:fixed; z-index:10; pointer-events:none; }
+
+  /* ============ 开场标题 ============ */
+  #intro {
+    inset:0; z-index:40; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+    transition:opacity 1.1s ease;
+  }
+  #intro.hide { opacity:0; }
+  #intro .title { display:flex; gap:.2em; }
+  #intro .title span {
+    font-size:clamp(3.4rem, 10vw, 6.5rem); font-weight:600; color:#f2e8d5;
+    text-shadow:0 0 70px rgba(255,205,140,.3);
+    opacity:0; animation:charIn 1.5s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  #intro .title span:nth-child(2) { animation-delay:.25s; }
+  @keyframes charIn {
+    from { opacity:0; transform:translateY(30px); filter:blur(14px); letter-spacing:.5em; }
+    to   { opacity:1; transform:none; filter:blur(0);    letter-spacing:.12em; }
+  }
+  #intro .rule {
+    width:0; height:1px; margin:1.6rem 0 1.3rem;
+    background:linear-gradient(90deg, transparent, rgba(210,170,110,.8), transparent);
+    animation:ruleIn 1.4s .8s cubic-bezier(.2,.8,.2,1) forwards;
+  }
+  @keyframes ruleIn { to { width:min(240px, 44vw); } }
+  #intro .en {
+    font-family:'Cormorant Garamond',serif; font-style:italic;
+    font-size:.78rem; letter-spacing:.55em; padding-left:.55em;
+    color:rgba(210,170,110,.85);
+    opacity:0; animation:fadeUp 1.4s 1s ease forwards;
+  }
+  #intro .note {
+    margin-top:2.6rem; font-size:.8rem; letter-spacing:.3em; padding-left:.3em;
+    color:rgba(233,223,205,.5);
+    opacity:0; animation:fadeUp 1.4s 1.6s ease forwards;
+  }
+  @keyframes fadeUp { from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;} }
+
+  /* ============ 左上角常驻标识 ============ */
+  #brand {
+    top:2rem; left:2.2rem; display:flex; align-items:flex-start; gap:.85rem;
+    opacity:0; transition:opacity 1.4s ease;
+  }
+  #brand.show { opacity:1; }
+  #brand h1 { font-size:1.35rem; font-weight:600; letter-spacing:.42em; color:rgba(242,232,213,.92); }
+  #brand .en {
+    font-family:'Cormorant Garamond',serif; font-size:.55rem;
+    letter-spacing:.34em; color:rgba(210,170,110,.6); margin-top:.42rem; line-height:1.5;
+  }
+  #brand .seal {
+    width:1.3rem; height:1.3rem; margin-top:.12rem; flex:none;
+    background:#a8382a; border-radius:2px; color:#f5e9d8;
+    display:flex; align-items:center; justify-content:center;
+    font-size:.72rem; box-shadow:0 0 14px rgba(168,56,42,.45);
+  }
+
+  /* ============ 顶部提示 ============ */
+  #hint {
+    top:11%; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:1rem;
+    font-size:.9rem; letter-spacing:.32em; padding-left:.32em;
+    color:rgba(240,230,210,.85); white-space:nowrap;
+    opacity:0; transition:opacity .8s ease;
+    text-shadow:0 0 24px rgba(0,0,0,.9); z-index:20;
+  }
+  #hint.show { opacity:1; }
+  #hint::before, #hint::after {
+    content:''; width:34px; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(210,170,110,.6));
+  }
+  #hint::after { transform:scaleX(-1); }
+
+  /* ============ 引导卡 ============ */
+  #guide {
+    position:fixed; z-index:32; left:50%; bottom:5rem;
+    transform:translateX(-50%) translateY(18px);
+    display:flex; align-items:center; gap:1.1rem;
+    padding:.95rem 1.5rem .95rem 1.15rem;
+    background:rgba(8,12,22,.66);
+    border:1px solid rgba(233,223,205,.15);
+    border-radius:16px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    box-shadow:0 12px 40px rgba(0,0,0,.5);
+    max-width:min(92vw, 580px);
+    opacity:0; pointer-events:none;
+    transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.2,1);
+  }
+  #guide.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #guide.bump { animation:gBump .5s ease; }
+  @keyframes gBump { 30%{ transform:translateX(-50%) translateY(-5px); } }
+
+  .g-demo { width:48px; height:48px; position:relative; flex:none; }
+  .g-demo::after {
+    content:'✓'; position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.5rem; color:#ffd9a0;
+    text-shadow:0 0 16px rgba(255,200,130,.9);
+    opacity:0; transform:scale(.4); transition:.35s cubic-bezier(.2,.8,.2,1);
+  }
+  #guide.ok .g-demo::after { opacity:1; transform:scale(1); }
+  #guide.ok .demo { opacity:0; }
+  .demo { position:absolute; inset:0; display:none; transition:opacity .25s; }
+  .demo.on { display:block; }
+
+  .demo-tap .finger, .demo-hold .finger, .demo-drag .dot {
+    border-radius:50%; background:#ffd9a0;
+    box-shadow:0 0 12px rgba(255,200,130,.85);
+  }
+  .demo-tap .finger {
+    position:absolute; left:50%; top:50%; width:11px; height:11px; margin:-5.5px;
+    animation:dTapF 1.9s infinite;
+  }
+  @keyframes dTapF { 0%,100%{ transform:translateY(-15px); opacity:.25; } 35%,55%{ transform:translateY(0); opacity:1; } }
+  .demo-tap .ripple {
+    position:absolute; left:50%; top:50%; width:11px; height:11px; margin:-5.5px;
+    border-radius:50%; border:1px solid rgba(255,214,150,.85);
+    animation:dTapR 1.9s infinite;
+  }
+  @keyframes dTapR { 0%,34%{ transform:scale(.4); opacity:0; } 48%{ opacity:.9; } 100%{ transform:scale(3.6); opacity:0; } }
+
+  .demo-drag .track {
+    position:absolute; left:3px; right:3px; top:50%; height:1px;
+    background:rgba(233,223,205,.18);
+  }
+  .demo-drag .dot {
+    position:absolute; top:50%; width:11px; height:11px; margin-top:-5.5px;
+    animation:dDrag 1.9s infinite;
+  }
+  @keyframes dDrag {
+    0%{ left:2px; opacity:0; } 12%{ opacity:1; } 88%{ opacity:1; }
+    100%{ left:calc(100% - 13px); opacity:0; }
+  }
+
+  .demo-hold svg { position:absolute; inset:0; transform:rotate(-90deg); }
+  .demo-hold circle {
+    fill:none; stroke:rgba(255,214,150,.9); stroke-width:2; stroke-linecap:round;
+    stroke-dasharray:100.5; stroke-dashoffset:100.5;
+    animation:dHold 2.3s infinite;
+  }
+  @keyframes dHold {
+    0%{ stroke-dashoffset:100.5; opacity:1; }
+    65%,86%{ stroke-dashoffset:0; opacity:1; }
+    100%{ stroke-dashoffset:0; opacity:0; }
+  }
+  .demo-hold .finger {
+    position:absolute; left:50%; top:50%; width:11px; height:11px; margin:-5.5px;
+    animation:dHoldF 2.3s infinite;
+  }
+  @keyframes dHoldF { 0%{ transform:scale(.6); opacity:.4; } 30%,90%{ transform:scale(1.25); opacity:1; } 100%{ opacity:0; } }
+
+  .demo-listen .core {
+    position:absolute; left:50%; top:50%; width:9px; height:9px; margin:-4.5px;
+    border-radius:50%; background:#ffd9a0; box-shadow:0 0 12px rgba(255,200,130,.9);
+    animation:dCore 1.6s ease-in-out infinite;
+  }
+  @keyframes dCore { 50%{ transform:scale(1.35); } }
+  .demo-listen .wave {
+    position:absolute; left:50%; top:50%; width:9px; height:9px; margin:-4.5px;
+    border-radius:50%; border:1px solid rgba(255,214,150,.7);
+    animation:dWave 1.6s ease-out infinite;
+  }
+  .demo-listen .wave:nth-child(2) { animation-delay:.45s; }
+  .demo-listen .wave:nth-child(3) { animation-delay:.9s; }
+  @keyframes dWave { from{ transform:scale(1); opacity:.9; } to{ transform:scale(4.6); opacity:0; } }
+
+  .g-main { min-width:0; }
+  .g-head { display:flex; align-items:baseline; gap:.8rem; }
+  .g-step {
+    font-family:'Cormorant Garamond',serif; font-size:.66rem;
+    letter-spacing:.24em; color:rgba(210,170,110,.85); flex:none;
+  }
+  .g-title { font-size:.98rem; font-weight:600; letter-spacing:.14em; color:#f0e6d2; }
+  .g-desc {
+    margin-top:.35rem; font-size:.78rem; letter-spacing:.06em;
+    color:rgba(233,223,205,.68); line-height:1.55;
+  }
+  .g-desc b { color:#ffd9a0; font-weight:600; }
+  .g-dots { display:flex; gap:6px; margin-top:.55rem; }
+  .g-dots i {
+    width:16px; height:2px; border-radius:1px;
+    background:rgba(233,223,205,.16); transition:background .3s, box-shadow .3s;
+  }
+  .g-dots i.cur { background:rgba(255,214,150,.55); animation:dotPulse 1.4s ease-in-out infinite; }
+  .g-dots i.done { background:rgba(255,214,150,.85); box-shadow:0 0 6px rgba(255,200,130,.4); }
+  @keyframes dotPulse { 50%{ background:rgba(255,214,150,.95); } }
+
+  /* ============ 引导目标光点 ============ */
+  #dot {
+    position:fixed; z-index:30; left:0; top:0; width:0; height:0; pointer-events:none;
+    transition:transform .9s cubic-bezier(.4,0,.2,1), opacity .4s ease;
+    opacity:0;
+  }
+  #dot.show { opacity:1; }
+  #dot .ring {
+    position:absolute; left:0; top:0; border-radius:50%;
+    border:1px solid rgba(255,214,150,.85);
+    animation:pulse 2s ease-out infinite;
+  }
+  #dot .ring:nth-child(2) { animation-delay:1s; }
+  @keyframes pulse {
+    from { width:14px; height:14px; margin:-7px; opacity:.9; }
+    to   { width:78px; height:78px; margin:-39px; opacity:0; }
+  }
+  #dot .core {
+    position:absolute; width:7px; height:7px; margin:-3.5px;
+    border-radius:50%; background:#ffd9a0;
+    box-shadow:0 0 14px rgba(255,200,130,.9);
+  }
+  #dot .tag {
+    position:absolute; left:0; top:22px; transform:translateX(-50%);
+    font-size:.8rem; letter-spacing:.22em; padding-left:.22em;
+    color:rgba(240,228,205,.95); white-space:nowrap;
+    text-shadow:0 0 16px rgba(0,0,0,.95), 0 0 16px rgba(0,0,0,.95);
+  }
+
+  /* ============ 跳过按钮 ============ */
+  #skip {
+    position:fixed; z-index:33; top:2rem; right:2.2rem;
+    font-size:.68rem; letter-spacing:.3em; padding:.45rem .9rem;
+    color:rgba(233,223,205,.5); background:rgba(8,12,22,.4);
+    border:1px solid rgba(233,223,205,.18); border-radius:999px;
+    font-family:inherit; cursor:pointer; opacity:0;
+    transition:opacity .8s ease, color .3s ease, border-color .3s ease;
+    pointer-events:none;
+  }
+  #skip.show { opacity:1; pointer-events:auto; }
+  #skip:hover { color:rgba(255,214,150,.9); border-color:rgba(255,214,150,.5); }
+
+  /* ============ 工具与声音 ============ */
+  #tools {
+    position:fixed; z-index:35; top:2rem; right:2.2rem;
+    display:flex; gap:.8rem;
+    opacity:0; transition:opacity 1.2s ease; pointer-events:none;
+  }
+  #tools.show { opacity:1; pointer-events:auto; }
+  .tbtn {
+    width:2.5rem; height:2.5rem; border-radius:50%;
+    background:rgba(10,14,24,.35); backdrop-filter:blur(4px);
+    border:1px solid rgba(233,223,205,.22); color:rgba(233,223,205,.7);
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:border-color .3s, color .3s, transform .3s;
+  }
+  .tbtn:hover { border-color:rgba(255,214,150,.7); color:rgba(255,214,150,.95); transform:translateY(-2px); }
+  .tbtn svg { width:1.1rem; height:1.1rem; }
+  .tbtn:disabled { opacity:.35; cursor:default; transform:none; }
+
+  #sound {
+    position:fixed; z-index:35; left:2.2rem; bottom:1.9rem;
+    width:2.5rem; height:2.5rem; border-radius:50%;
+    background:rgba(10,14,24,.35); backdrop-filter:blur(4px);
+    border:1px solid rgba(233,223,205,.22); color:rgba(233,223,205,.7);
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:border-color .3s, color .3s, opacity 1.2s ease;
+    opacity:0; pointer-events:none;
+  }
+  #sound.show { opacity:1; pointer-events:auto; }
+  #sound:hover { border-color:rgba(255,214,150,.7); color:rgba(255,214,150,.95); }
+  #sound svg { width:1.05rem; height:1.05rem; }
+  #sound .off { display:none; }
+  #sound.muted .on { display:none; }
+  #sound.muted .off { display:block; }
+
+  /* ============ 底部操作说明 ============ */
+  #help {
+    bottom:2.1rem; left:50%; transform:translateX(-50%);
+    font-size:.7rem; letter-spacing:.2em; color:rgba(233,223,205,.42);
+    display:flex; align-items:center; gap:.8rem; white-space:nowrap;
+    opacity:0; transition:opacity 1.2s ease;
+  }
+  #help.show { opacity:1; }
+  #help i { width:3px; height:3px; border-radius:50%; background:rgba(210,170,110,.5); }
+
+  /* ============ 音准悬停仪 ============ */
+  #pitchLine {
+    position:fixed; z-index:5; left:0; right:0; height:1px;
+    background:rgba(233,223,205,.1); pointer-events:none;
+    opacity:0; transition:opacity .4s ease;
+  }
+  #pitchTag {
+    position:fixed; z-index:5; right:2.4rem; pointer-events:none;
+    transform:translateY(-50%); text-align:center;
+    opacity:0; transition:opacity .4s ease;
+  }
+  #pitchLine.show, #pitchTag.show { opacity:1; }
+  #pitchTag .gong {
+    font-size:1.5rem; color:rgba(240,228,205,.75);
+    text-shadow:0 0 18px rgba(255,205,140,.35);
+  }
+  #pitchTag .hertz {
+    font-family:'Cormorant Garamond',serif; font-size:.6rem;
+    letter-spacing:.2em; color:rgba(210,170,110,.7); margin-top:.1rem;
+  }
+
+  @media (max-width:640px){
+    #brand { top:1.3rem; left:1.3rem; }
+    #tools { top:1.3rem; right:1.3rem; }
+    #skip { top:1.3rem; right:1.3rem; }
+    #sound { left:1.3rem; bottom:1.3rem; }
+    #help { display:none; }
+    #pitchTag, #pitchLine { display:none; }
+    #guide { bottom:4.4rem; padding:.8rem 1.1rem .8rem .95rem; gap:.85rem; }
+    .g-demo { width:42px; height:42px; }
+    .g-title { font-size:.9rem; }
+    .g-desc { font-size:.72rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<canvas id="main"></canvas>
+
+<div id="pitchLine"></div>
+<div id="pitchTag"><div class="gong">宫</div><div class="hertz">C2</div></div>
+
+<div class="layer" id="intro">
+  <div class="title"><span>星</span><span>弦</span></div>
+  <div class="rule"></div>
+  <p class="en">AN INSTRUMENT OF GRAVITY</p>
+  <p class="note">建议开启声音 · 戴上耳机更佳</p>
+</div>
+
+<div class="layer" id="brand">
+  <h1>星弦</h1>
+  <p class="en">AN INSTRUMENT<br>OF GRAVITY</p>
+  <div class="seal">弦</div>
+</div>
+
+<div class="layer" id="hint"></div>
+
+<div id="guide">
+  <div class="g-demo">
+    <div class="demo demo-tap"><span class="ripple"></span><span class="finger"></span></div>
+    <div class="demo demo-listen"><span class="wave"></span><span class="wave"></span><span class="wave"></span><span class="core"></span></div>
+    <div class="demo demo-drag"><span class="track"></span><span class="dot"></span></div>
+    <div class="demo demo-hold">
+      <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/></svg>
+      <span class="finger"></span>
+    </div>
+  </div>
+  <div class="g-main">
+    <div class="g-head"><span class="g-step">引导 1 / 6</span><span class="g-title"></span></div>
+    <div class="g-desc"></div>
+    <div class="g-dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<div id="dot"><div class="ring"></div><div class="ring"></div><div class="core"></div><span class="tag"></span></div>
+<button id="skip">跳过引导</button>
+
+<div id="tools">
+  <button class="tbtn" id="btnDemo" title="引路曲 · 自动种下一段旋律" aria-label="引路曲">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>
+    </svg>
+  </button>
+  <button class="tbtn" id="btnReset" title="归于初弦 · 重新开始" aria-label="重置">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+    </svg>
+  </button>
+</div>
+
+<button id="sound" aria-label="声音开关">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 5 6 9H3v6h3l5 4V5z"/>
+    <path class="on" d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4"/><path class="on" d="M18 6.2a8.2 8.2 0 0 1 0 11.6"/>
+    <line class="off" x1="16" y1="9.5" x2="21.5" y2="14.5"/><line class="off" x1="21.5" y1="9.5" x2="16" y2="14.5"/>
+  </svg>
+</button>
+
+<div class="layer" id="help">
+  <span>单击 造星</span><i></i><span>拖动 撒星尘</span><i></i><span>点星 拨弦</span><i></i><span>长按 熄灭</span>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   星弦 · 六章 —— 引力即琴弦，星尘即琴拨
+   本章修复：长按删除前星会先"叫"一声
+   方案：点星拨弦改为"松开时出声"（按下仅视觉回应）；
+        进入长按后全程静默，仅熄灭瞬间响一声下坠音；
+        按住期间该星对路过的星尘也静音，且光晕略微黯淡作预告。
+   ===================================================================== */
+
+const TAU = Math.PI * 2;
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const lerp  = (a,b,t) => a + (b - a) * t;
+const rand  = (a,b) => a + Math.random() * (b - a);
+const now   = () => performance.now() / 1000;
+
+const bg    = document.getElementById('bg');
+const bctx  = bg.getContext('2d');
+const main  = document.getElementById('main');
+const ctx   = main.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+
+/* ---------------- 五声音阶（宫商角徵羽 · C2 起） ---------------- */
+const SCALE = [], SCALE_META = [];
+{
+  const degrees = [0, 2, 4, 7, 9];
+  const gongs   = ['宫','商','角','徵','羽'];
+  const names   = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  for (let midi = 36; midi <= 81; midi++) {
+    const d = midi % 12, step = degrees.indexOf(d);
+    if (step < 0) continue;
+    SCALE.push(440 * Math.pow(2, (midi - 69) / 12));
+    SCALE_META.push({ gong: gongs[step], name: names[d] + (Math.floor(midi / 12) - 1) });
+  }
+}
+const idxAtY = y => Math.round((1 - clamp(y / H, 0, 1)) * (SCALE.length - 1));
+
+/* ---------------- 音频引擎 ---------------- */
+const Audio = {
+  ctx:null, bus:null, wet:null, ready:false, muted:false, voices:0,
+  _ks:new Map(),
+
+  init() {
+    if (this.ready) { this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const c = this.ctx = new AC();
+
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 5;
+    comp.connect(c.destination);
+
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 5200;
+    lp.connect(comp);
+    this.bus = lp;
+
+    const conv = c.createConvolver();
+    const len = (2.8 * c.sampleRate) | 0;
+    const ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 3);
+    }
+    conv.buffer = ir;
+    this.wet = c.createGain();
+    this.wet.gain.value = 0.5;
+    this.wet.connect(conv);
+    conv.connect(lp);
+
+    this.ready = true;
+    c.resume();
+  },
+
+  _ksBuf(freq) {
+    if (this._ks.has(freq)) return this._ks.get(freq);
+    const sr = this.ctx.sampleRate;
+    const N = Math.max(2, Math.round(sr / freq));
+    const len = (2.4 * sr) | 0;
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const out = buf.getChannelData(0);
+    const line = new Float32Array(N);
+    for (let i = 0; i < N; i++) line[i] = Math.random()*2 - 1;
+    for (let i = 0; i < N; i++) line[i] = (line[i] + line[(i+1)%N]) * 0.5;
+    let p = 0;
+    for (let i = 0; i < len; i++) {
+      const cur = line[p], nxt = line[(p+1)%N];
+      out[i] = cur;
+      line[p] = 0.997 * 0.5 * (cur + nxt);
+      p = (p+1)%N;
+    }
+    this._ks.set(freq, buf);
+    return buf;
+  },
+
+  _out(node, pan, wetShare) {
+    const c = this.ctx;
+    if (c.createStereoPanner) {
+      const pn = c.createStereoPanner();
+      pn.pan.value = clamp(pan, -0.85, 0.85);
+      node.connect(pn); node = pn;
+    }
+    node.connect(this.bus);
+    if (wetShare > 0) {
+      const s = c.createGain(); s.gain.value = wetShare;
+      node.connect(s); s.connect(this.wet);
+    }
+  },
+
+  pluck(freq, vel, pan) {
+    if (!this.ready || this.muted || this.voices > 13) return;
+    const c = this.ctx;
+    const src = c.createBufferSource();
+    src.buffer = this._ksBuf(freq);
+    const g = c.createGain(); g.gain.value = vel;
+    src.connect(g);
+    this._out(g, pan || 0, 0.7);
+    this.voices++;
+    src.onended = () => { this.voices--; };
+    src.start();
+  },
+
+  bell(freq, pan) {
+    if (!this.ready || this.muted) return;
+    const c = this.ctx, t = c.currentTime;
+    const env = c.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(0.34, t + 0.006);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+    [[1, 1], [2.003, 0.28], [2.98, 0.09]].forEach(([m, g]) => {
+      const o = c.createOscillator(), og = c.createGain();
+      o.type = 'sine'; o.frequency.value = freq * m; og.gain.value = g;
+      o.connect(og); og.connect(env);
+      o.start(t); o.stop(t + 3.5);
+    });
+    this._out(env, pan || 0, 1);
+  },
+
+  dying(freq, pan) {
+    if (!this.ready || this.muted) return;
+    const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(freq / 5, t + 0.65);
+    g.gain.setValueAtTime(0.22, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+    o.connect(g);
+    this._out(g, pan || 0, 0.9);
+    o.start(t); o.stop(t + 0.8);
+  },
+
+  chime() {
+    if (!this.ready || this.muted) return;
+    const c = this.ctx, t = c.currentTime;
+    [[659.25, 0], [880, 0.13]].forEach(([f, d]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t + d);
+      g.gain.linearRampToValueAtTime(0.16, t + d + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.7);
+      o.connect(g);
+      this._out(g, 0, 0.6);
+      o.start(t + d); o.stop(t + d + 0.8);
+    });
+  },
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.ready)
+      this.bus.gain.linearRampToValueAtTime(this.muted ? 0 : 1, this.ctx.currentTime + 0.12);
+    return this.muted;
+  }
+};
+
+/* ---------------- 贴图工厂 ---------------- */
+function makeGlow(r, g, b) {
+  const s = document.createElement('canvas'); s.width = s.height = 160;
+  const c = s.getContext('2d');
+  const gr = c.createRadialGradient(80,80,0, 80,80,80);
+  gr.addColorStop(0, `rgba(${r},${g},${b},0.85)`);
+  gr.addColorStop(0.25, `rgba(${r},${g},${b},0.3)`);
+  gr.addColorStop(0.6, `rgba(${r},${g},${b},0.07)`);
+  gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  c.fillStyle = gr; c.fillRect(0,0,160,160);
+  return s;
+}
+function makeSpikes(r, g, b) {
+  const s = document.createElement('canvas'); s.width = s.height = 256;
+  const c = s.getContext('2d');
+  const line = (w, h, a) => {
+    const gr = c.createLinearGradient(0, 0, w, 0);
+    gr.addColorStop(0, `rgba(${r},${g},${b},0)`);
+    gr.addColorStop(0.5, `rgba(${r},${g},${b},${a})`);
+    gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+  };
+  c.save(); c.translate(128,128);
+  c.save(); c.translate(-128,-128); line(256, 2, 0.55); c.restore();
+  c.rotate(Math.PI/2); c.save(); c.translate(-128,-128); line(256, 2, 0.55); c.restore();
+  c.rotate(Math.PI/4); c.save(); c.translate(-128,-128); line(256, 1.4, 0.18); c.restore();
+  c.rotate(Math.PI/2); c.save(); c.translate(-128,-128); line(256, 1.4, 0.18); c.restore();
+  c.restore();
+  return s;
+}
+const GLOW_W = makeGlow(255,198,118), GLOW_C = makeGlow(160,205,255);
+const SPK_W  = makeSpikes(255,214,150), SPK_C = makeSpikes(190,220,255);
+const SPARK  = makeGlow(255,244,224);
+
+/* ---------------- 背景 ---------------- */
+function paintBackground() {
+  bctx.setTransform(DPR,0,0,DPR,0,0);
+  const g = bctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, '#04060d'); g.addColorStop(1, '#080c17');
+  bctx.fillStyle = g; bctx.fillRect(0,0,W,H);
+  const neb = (x,y,r,col) => {
+    const gr = bctx.createRadialGradient(x,y,0,x,y,r);
+    gr.addColorStop(0,col); gr.addColorStop(1,'rgba(0,0,0,0)');
+    bctx.fillStyle = gr; bctx.fillRect(x-r,y-r,r*2,r*2);
+  };
+  bctx.save();
+  bctx.translate(W*0.5, H*0.42); bctx.rotate(-0.5);
+  neb(0,0, Math.max(W,H)*0.62, 'rgba(200,190,170,0.045)');
+  neb(0,0, Math.max(W,H)*0.3,  'rgba(220,205,175,0.04)');
+  bctx.restore();
+  neb(W*0.8, H*0.24, Math.min(W,H)*0.5, 'rgba(190,148,88,0.05)');
+  neb(W*0.16, H*0.78, Math.min(W,H)*0.55, 'rgba(105,145,185,0.045)');
+  for (let i = 0; i < 360; i++) {
+    const x = Math.random()*W, y = Math.random()*H;
+    const r = Math.pow(Math.random(),3)*1.1 + 0.25;
+    bctx.fillStyle = Math.random() < 0.18
+      ? `rgba(255,214,160,${rand(.15,.65)})`
+      : `rgba(215,228,250,${rand(.1,.55)})`;
+    bctx.beginPath(); bctx.arc(x,y,r,0,TAU); bctx.fill();
+  }
+}
+
+/* ---------------- 星球 ---------------- */
+const stars = [];
+let starSeq = 0;
+
+function createStar(nx, ny, opts = {}) {
+  const idx = opts.idx !== undefined ? opts.idx : idxAtY(ny * H);
+  const pitch = idx / (SCALE.length - 1);
+  const r = lerp(22, 9, pitch);
+  const st = {
+    id: starSeq++,
+    nx, ny, x: nx*W, y: ny*H,
+    r, pitch, freq: SCALE[idx],
+    gm: 90 * r*r*r,
+    soft2: (r*1.1)*(r*1.1),
+    ringR: r*5,
+    born: now(), flash: 0, dying: 0, holding: false,
+    phase: Math.random()*TAU,
+    lastPluck: -9,
+    arcs: [], ripples: []
+  };
+  stars.push(st);
+  for (let i = 0; i < 80; i++) orbitSpawn(takeParticle(), st);
+  if (!opts.silent) { st.flash = 1.5; Audio.bell(st.freq, (nx-0.5)*1.6); }
+  const alive = stars.filter(s => !s.dying);
+  if (alive.length > 12) killStar(alive[0], true);
+  return st;
+}
+
+function killStar(st, silent) {
+  if (st.dying) return;
+  st.dying = 0.0001;
+  st.holding = false;
+  const bit = ~(1 << (st.id % 16));
+  for (let k = 0; k < P.n; k++) P.mask[k] &= bit;
+  if (!silent) {
+    Audio.dying(st.freq, (st.nx-0.5)*1.6);
+    for (let k = 0; k < P.n; k++) {
+      const dx = P.x[k]-st.x, dy = P.y[k]-st.y, d2 = dx*dx+dy*dy;
+      if (d2 < 8100 && d2 > 1) {
+        const d = Math.sqrt(d2);
+        P.vx[k] += dx/d*90; P.vy[k] += dy/d*90;
+      }
+    }
+  }
+}
+
+/* ---------------- 星尘粒子 ---------------- */
+const N_MAX = 2200;
+const P = {
+  x:new Float32Array(N_MAX), y:new Float32Array(N_MAX),
+  px:new Float32Array(N_MAX), py:new Float32Array(N_MAX),
+  vx:new Float32Array(N_MAX), vy:new Float32Array(N_MAX),
+  mask:new Uint16Array(N_MAX), cool:new Float32Array(N_MAX),
+  glow:new Float32Array(N_MAX),
+  n:1400, cursor:0
+};
+function takeParticle() { return P.cursor = (P.cursor + 1) % P.n; }
+
+function orbitSpawn(k, st) {
+  const ang = Math.random()*TAU;
+  const rr = st ? st.ringR * rand(1.25, 3.4) : rand(60, 220);
+  const cx = st ? st.x : W/2, cy = st ? st.y : H/2;
+  P.x[k] = P.px[k] = cx + Math.cos(ang)*rr;
+  P.y[k] = P.py[k] = cy + Math.sin(ang)*rr;
+  const v = st ? Math.sqrt(st.gm/rr) * rand(0.82, 1.1) : rand(-14, 14);
+  const dir = Math.random() < 0.9 ? 1 : -1;
+  P.vx[k] = -Math.sin(ang)*v*dir + rand(-6,6);
+  P.vy[k] =  Math.cos(ang)*v*dir + rand(-6,6);
+  P.mask[k] = 0; P.cool[k] = 0; P.glow[k] = 0;
+}
+
+function spray(x, y, vx, vy) {
+  const k = takeParticle();
+  P.x[k] = P.px[k] = x;
+  P.y[k] = P.py[k] = y;
+  P.vx[k] = vx; P.vy[k] = vy;
+  P.mask[k] = 0; P.cool[k] = 0; P.glow[k] = 0;
+}
+
+/* ---------------- 火花 ---------------- */
+const SPARKS = [];
+for (let i = 0; i < 64; i++) SPARKS.push({ on:false, x:0,y:0,vx:0,vy:0,life:0 });
+function spawnSparks(x, y, n) {
+  let c = 0;
+  for (const s of SPARKS) {
+    if (s.on) continue;
+    s.on = true; s.x = x; s.y = y; s.life = 0.55;
+    const a = Math.random()*TAU, v = rand(30, 130);
+    s.vx = Math.cos(a)*v; s.vy = Math.sin(a)*v;
+    if (++c >= n) break;
+  }
+}
+
+/* ---------------- 拨弦判定 ---------------- */
+let lastGlobalPluck = -9;
+function tryPluck(k, st) {
+  if (st.holding) return;                 // 被按住的星（删除读条中）不响应星尘
+  const t = now();
+  if (t - P.cool[k] < 0.6 || t - st.lastPluck < 0.085 || t - lastGlobalPluck < 0.026) return;
+  const speed = Math.hypot(P.vx[k], P.vy[k]);
+  Audio.pluck(st.freq, clamp(0.1 + speed/500*0.3, 0.1, 0.4), (st.x/W - 0.5)*1.7);
+  st.flash = 1; st.lastPluck = t; lastGlobalPluck = t;
+  P.cool[k] = t; P.glow[k] = 1;
+  const ang = Math.atan2(P.y[k]-st.y, P.x[k]-st.x);
+  st.arcs.push({ ang, age: 0 });
+  if (st.arcs.length > 8) st.arcs.shift();
+  if (st.ripples.length < 3) st.ripples.push({ age: 0 });
+  spawnSparks(st.x + Math.cos(ang)*st.ringR, st.y + Math.sin(ang)*st.ringR, 3);
+  Guide.notify('pluck');
+}
+
+/* 手动拨弦（点星）：在"松开"时调用 —— 长按删除路径不会走到这里 */
+function pluckStar(st) {
+  st.flash = 1.4;
+  Audio.pluck(st.freq, 0.42, (st.x/W - 0.5)*1.7);
+  spawnSparks(st.x, st.y, 4);
+  if (st.ripples.length < 3) st.ripples.push({ age: 0 });
+  Guide.notify('pluckStar');
+}
+
+/* ---------------- 物理 ---------------- */
+function physics(dt) {
+  const alive = stars.filter(s => !s.dying);
+  const none = alive.length === 0;
+  for (let k = 0; k < P.n; k++) {
+    let ax = 0, ay = 0;
+    if (none) { ax = (W/2-P.x[k])*0.06; ay = (H/2-P.y[k])*0.06; }
+    else for (const st of alive) {
+      const dx = st.x-P.x[k], dy = st.y-P.y[k];
+      const d2 = dx*dx + dy*dy;
+      const tt = d2 + st.soft2;
+      const inv = st.gm / (tt*Math.sqrt(tt));
+      ax += dx*inv; ay += dy*inv;
+      const bit = 1 << (st.id % 16);
+      if (d2 < st.ringR*st.ringR) {
+        if (!(P.mask[k] & bit)) { P.mask[k] |= bit; tryPluck(k, st); }
+      } else P.mask[k] &= ~bit;
+    }
+    const damp = none ? 0.995 : 0.9995;
+    P.vx[k] = (P.vx[k] + ax*dt) * damp;
+    P.vy[k] = (P.vy[k] + ay*dt) * damp;
+    const sp = P.vx[k]*P.vx[k] + P.vy[k]*P.vy[k];
+    if (sp > 211600) { const f = 460/Math.sqrt(sp); P.vx[k]*=f; P.vy[k]*=f; }
+    P.x[k] += P.vx[k]*dt; P.y[k] += P.vy[k]*dt;
+    const m = 130;
+    if (P.x[k] < -m || P.x[k] > W+m || P.y[k] < -m || P.y[k] > H+m) {
+      orbitSpawn(k, alive.length ? alive[(Math.random()*alive.length)|0] : null);
+      continue;
+    }
+    if (P.glow[k] > 0.05) P.glow[k] *= Math.pow(0.001, dt);
+  }
+}
+
+/* ---------------- 渲染 ---------------- */
+const easeOutBack = t => { const c = 1.70158; t -= 1; return 1 + (c+1)*t*t*t + c*t*t; };
+
+const PAL = [];
+for (let i = 0; i < 7; i++) {
+  const t = i/6;
+  PAL.push(`rgba(${Math.round(lerp(165,255,t))},${Math.round(lerp(200,206,t))},${Math.round(lerp(255,140,t))},${(0.42+t*0.4).toFixed(2)})`);
+}
+const segBuf = new Float32Array(7 * N_MAX * 4);
+const segCnt = new Int32Array(7);
+const segBase = new Int32Array(7);
+for (let b = 1; b < 7; b++) segBase[b] = segBase[b-1] + N_MAX*4;
+
+function drawParticles() {
+  segCnt.fill(0);
+  const glowIdx = [];
+  for (let k = 0; k < P.n; k++) {
+    const sp = Math.hypot(P.vx[k], P.vy[k]);
+    const b = clamp((sp/300*6)|0, 0, 6);
+    let o = segBase[b] + segCnt[b];
+    segBuf[o]=P.px[k]; segBuf[o+1]=P.py[k]; segBuf[o+2]=P.x[k]; segBuf[o+3]=P.y[k];
+    segCnt[b] += 4;
+    if (P.glow[k] > 0.12) glowIdx.push(k);
+    P.px[k] = P.x[k]; P.py[k] = P.y[k];
+  }
+  ctx.lineCap = 'round';
+  for (let b = 0; b < 7; b++) {
+    if (!segCnt[b]) continue;
+    ctx.strokeStyle = PAL[b];
+    ctx.lineWidth = b > 4 ? 1.5 : 1.1;
+    ctx.beginPath();
+    const s = segBase[b], e = s + segCnt[b];
+    for (let o = s; o < e; o += 4) {
+      ctx.moveTo(segBuf[o], segBuf[o+1]);
+      ctx.lineTo(segBuf[o+2] + 0.01, segBuf[o+3]);
+    }
+    ctx.stroke();
+  }
+  for (const k of glowIdx) {
+    const g = P.glow[k], s = 5 + g*7;
+    ctx.globalAlpha = g * 0.85;
+    ctx.drawImage(SPARK, P.x[k]-s/2, P.y[k]-s/2, s, s);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawSparks(dt) {
+  for (const s of SPARKS) {
+    if (!s.on) continue;
+    s.life -= dt;
+    if (s.life <= 0) { s.on = false; continue; }
+    s.x += s.vx*dt; s.y += s.vy*dt;
+    s.vx *= 0.94; s.vy *= 0.94;
+    const a = s.life/0.55, sz = 7*a + 2;
+    ctx.globalAlpha = a*0.9;
+    ctx.drawImage(SPARK, s.x-sz/2, s.y-sz/2, sz, sz);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* 长按参数（供 drawStars / drawHold / 交互共用） */
+const HOLD_DELAY = 0.3;   // 按住超过此时间才算"长按"，进度弧才开始
+const HOLD_DUR   = 0.6;   // 进度弧走满一圈所需时间
+const hold = { st:null, t0:0 };
+
+function drawStars(t, dt) {
+  for (let i = stars.length-1; i >= 0; i--) {
+    const st = stars[i];
+    let scale = 1, alphaMul = 1;
+    if (st.dying) {
+      st.dying += dt;
+      const p = st.dying / 0.55;
+      if (p >= 1) { stars.splice(i,1); continue; }
+      scale = 1 - p*p; alphaMul = 1 - p;
+    } else {
+      const age = t - st.born;
+      if (age < 0.7) scale = Math.max(0, easeOutBack(age/0.7));
+    }
+    // 删除读条已启动 → 星光转黯，作为"即将熄灭"的预告
+    if (st.holding && hold.st === st && t - hold.t0 > HOLD_DELAY) alphaMul *= 0.72;
+
+    const breath = 1 + Math.sin(t*1.4 + st.phase)*0.04 + Math.min(1, st.flash)*0.16;
+    const warm = st.pitch < 0.5;
+
+    const gs = st.r * 9 * scale * breath;
+    ctx.globalAlpha = (0.55 + Math.min(1, st.flash)*0.45) * alphaMul;
+    ctx.drawImage(warm ? GLOW_W : GLOW_C, st.x-gs/2, st.y-gs/2, gs, gs);
+    const ss = st.r * 11 * scale * breath;
+    ctx.globalAlpha = (0.6 + Math.min(1, st.flash)*0.4) * alphaMul;
+    ctx.drawImage(warm ? SPK_W : SPK_C, st.x-ss/2, st.y-ss/2, ss, ss);
+    ctx.globalAlpha = alphaMul;
+
+    ctx.fillStyle = warm ? '#ffd9a2' : '#cfe4ff';
+    ctx.beginPath(); ctx.arc(st.x, st.y, st.r*0.95*scale, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,252,244,.95)';
+    ctx.beginPath(); ctx.arc(st.x, st.y, st.r*0.42*scale, 0, TAU); ctx.fill();
+
+    ctx.strokeStyle = `rgba(228,214,188,${((0.06 + Math.min(1, st.flash)*0.12)*alphaMul).toFixed(3)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(st.x, st.y, st.ringR*scale, 0, TAU); ctx.stroke();
+
+    for (let a = st.arcs.length-1; a >= 0; a--) {
+      const arc = st.arcs[a]; arc.age += dt;
+      const p = 1 - arc.age/0.7;
+      if (p <= 0) { st.arcs.splice(a,1); continue; }
+      ctx.strokeStyle = `rgba(255,226,172,${(p*0.75*alphaMul).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.ringR*scale, arc.ang-0.45, arc.ang+0.45); ctx.stroke();
+    }
+    for (let r2 = st.ripples.length-1; r2 >= 0; r2--) {
+      const rp = st.ripples[r2]; rp.age += dt;
+      const p = rp.age/0.9;
+      if (p >= 1) { st.ripples.splice(r2,1); continue; }
+      ctx.strokeStyle = warm
+        ? `rgba(255,205,140,${((1-p)*0.28*alphaMul).toFixed(3)})`
+        : `rgba(165,205,255,${((1-p)*0.28*alphaMul).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.ringR*(1 + p*1.5)*scale, 0, TAU); ctx.stroke();
+    }
+    st.flash *= Math.pow(0.012, dt);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------- 长按熄灭进度 ---------------- */
+function drawHold(t) {
+  if (!hold.st) return;
+  if (hold.st.dying) { hold.st = null; return; }   // 读条途中星已消亡（如数量溢出）→ 安全退出
+  const held = t - hold.t0;
+  if (held < HOLD_DELAY) return;                   // 缓冲期内不画弧
+  const p = clamp((held - HOLD_DELAY) / HOLD_DUR, 0, 1);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = 'rgba(235,120,92,.9)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(hold.st.x, hold.st.y, hold.st.ringR + 9, -Math.PI/2, -Math.PI/2 + p*TAU);
+  ctx.stroke();
+  ctx.globalCompositeOperation = 'lighter';
+  if (p >= 1) { killStar(hold.st); hold.st = null; Guide.notify('kill'); }
+}
+
+/* =====================================================================
+   六步强制引导
+   ===================================================================== */
+const el = id => document.getElementById(id);
+const hintEl = el('hint'), dotEl = el('dot'), dotTag = dotEl.querySelector('.tag');
+const skipEl = el('skip'), guideEl = el('guide');
+const gStep = guideEl.querySelector('.g-step');
+const gTitle = guideEl.querySelector('.g-title');
+const gDesc  = guideEl.querySelector('.g-desc');
+const gDots  = guideEl.querySelectorAll('.g-dots i');
+const gDemos = guideEl.querySelectorAll('.demo');
+
+const GS = { created:0, plucks:0, spray:0, manualPluck:0, killed:0 };
+const SPRAY_GOAL = 60;
+
+const STEPS = [
+  { key:'low', demo:'tap',
+    title:'种下第一颗星',
+    tag:'点击这里 · 种一颗低音星',
+    target:{x:0.28, y:0.74},
+    desc:()=> '点击夜空中闪烁的位置 —— 星的<b>高度</b>就是<b>音的高度</b>',
+    done:()=> GS.created >= 1 },
+
+  { key:'high', demo:'tap',
+    title:'再种一颗高音星',
+    tag:'点击这里 · 种一颗高音星',
+    target:{x:0.72, y:0.26},
+    desc:()=> '同样方式，在高处再种一颗 —— 位置越高，歌声越清亮',
+    done:()=> GS.created >= 2 },
+
+  { key:'listen', demo:'listen',
+    title:'聆听星弦',
+    target:null,
+    desc:()=> stars.length
+      ? `星尘绕星而行，划过光环的一瞬便会拨响琴弦 —— 已听见 <b>${Math.min(GS.plucks,3)} / 3</b> 声`
+      : '夜空空无一星 —— 先点击空白处，种下一颗星',
+    done:()=> GS.plucks >= 3 },
+
+  { key:'spray', demo:'drag',
+    title:'撒一把星尘',
+    target:null,
+    desc:()=> `在空白处<b>按住并拖动</b> —— 星尘随你的手速洒落（<b>${Math.min(Math.round(GS.spray/SPRAY_GOAL*100),100)}%</b>）`,
+    done:()=> GS.spray >= SPRAY_GOAL },
+
+  { key:'pluck', demo:'tap',
+    title:'亲手拨弦',
+    targetStar:true,
+    tag:'点击这颗星',
+    desc:()=> stars.some(s=>!s.dying)
+      ? '不必等星尘 —— 直接<b>点击任意一颗星</b>，立刻拨响它'
+      : '先点击空白处种下一颗星',
+    done:()=> GS.manualPluck >= 1 },
+
+  { key:'kill', demo:'hold',
+    title:'熄灭一颗星',
+    targetStar:true,
+    tag:'按住这颗星 · 约一秒后熄灭',
+    desc:()=> stars.some(s=>!s.dying)
+      ? '想删掉一颗星：<b>按住它约一秒</b>不要松手，光环走满一圈，星便会熄灭'
+      : '先点击空白处种下一颗星',
+    done:()=> GS.killed >= 1 },
+];
+
+const Guide = {
+  idx:-1, done:false, _advancing:false, _lastDesc:'',
+
+  begin() { if (!this.done && this.idx < 0) this.set(0); },
+
+  set(n) {
+    this.idx = n;
+    this._advancing = false;
+    guideEl.classList.remove('ok');
+    const st = STEPS[n];
+    gStep.textContent = `引导 ${n+1} / ${STEPS.length}`;
+    gTitle.textContent = st.title;
+    this._lastDesc = '';
+    gDemos.forEach(d => d.classList.toggle('on', d.classList.contains('demo-' + st.demo)));
+    gDots.forEach((d, i) => {
+      d.classList.toggle('done', i < n);
+      d.classList.toggle('cur',  i === n);
+    });
+    dotTag.textContent = st.tag || '';
+    this.positionDot(st);
+    if (!guideEl.classList.contains('show')) guideEl.classList.add('show');
+  },
+
+  positionDot(st) {
+    let x = null, y = null, tagTop = 22;
+    if (st.target) { x = st.target.x * W; y = st.target.y * H; }
+    else if (st.targetStar) {
+      const s = pickStar();
+      if (s) { x = s.x; y = s.y; tagTop = s.ringR + 30; }
+    }
+    if (x === null) { dotEl.classList.remove('show'); return; }
+    dotEl.style.transform = `translate(${x}px, ${y}px)`;
+    dotTag.style.top = tagTop + 'px';
+    dotEl.classList.add('show');
+  },
+
+  notify(ev, val) {
+    if (this.done || this.idx < 0) return;
+    switch (ev) {
+      case 'star':       GS.created += val || 1; break;
+      case 'pluck':      GS.plucks += val || 1; break;
+      case 'pluckStar':  GS.manualPluck += val || 1; break;
+      case 'spray':      GS.spray += val || 1; break;
+      case 'kill':       GS.killed += val || 1; break;
+    }
+    this.check();
+  },
+
+  check() {
+    if (this.done || this.idx < 0 || this._advancing) return;
+    if (!STEPS[this.idx].done()) return;
+    this._advancing = true;
+    guideEl.classList.add('ok');
+    guideEl.classList.remove('bump');
+    void guideEl.offsetWidth;
+    guideEl.classList.add('bump');
+    Audio.chime();
+    dotEl.classList.remove('show');
+    setTimeout(() => {
+      if (this.idx + 1 < STEPS.length) this.set(this.idx + 1);
+      else this.finish();
+    }, 850);
+  },
+
+  tick() {
+    if (this.done || this.idx < 0 || this._advancing) return;
+    const st = STEPS[this.idx];
+    const d = st.desc();
+    if (d !== this._lastDesc) { this._lastDesc = d; gDesc.innerHTML = d; }
+    if (st.targetStar) this.positionDot(st);
+    this.check();
+  },
+
+  finish() {
+    if (this.done) return;
+    this.done = true;
+    guideEl.classList.remove('show');
+    dotEl.classList.remove('show');
+    skipEl.classList.remove('show');
+    toast('引导完成 · 乐无谱，随心而奏', 3600);
+    el('tools').classList.add('show');
+    el('sound').classList.add('show');
+    el('help').classList.add('show');
+  }
+};
+
+function pickStar() {
+  for (let i = stars.length-1; i >= 0; i--)
+    if (!stars[i].dying && stars[i].born < now() - 0.9) return stars[i];
+  for (let i = stars.length-1; i >= 0; i--)
+    if (!stars[i].dying) return stars[i];
+  return null;
+}
+
+let toastTimer;
+function toast(text, dur) {
+  hintEl.classList.remove('show');
+  clearTimeout(toastTimer);
+  setTimeout(() => {
+    hintEl.textContent = text;
+    hintEl.classList.add('show');
+    toastTimer = setTimeout(() => hintEl.classList.remove('show'), dur || 2500);
+  }, 350);
+}
+
+skipEl.addEventListener('click', e => { e.stopPropagation(); Guide.finish(); });
+
+/* ---------------- 开场序列 ---------------- */
+function prologue() {
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    bg.classList.add('on');
+    setTimeout(() => { createStar(0.5, 0.62, { silent:true }).flash = 0.8; }, 900);
+    setTimeout(() => el('intro').classList.add('hide'), 3400);
+    setTimeout(() => {
+      el('intro').style.display = 'none';
+      el('brand').classList.add('show');
+      skipEl.classList.add('show');
+      Guide.begin();
+    }, 4200);
+  };
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start);
+}
+
+/* =====================================================================
+   交互
+   按下星体：只给视觉回应（不出声），进入待定状态
+     ├─ 短按松开（< HOLD_DELAY）→ 松开瞬间拨弦
+     └─ 持续按住 → 全程静默，进度弧走满后熄灭（仅下坠音）
+   ===================================================================== */
+const ptr = { down:false, moved:false, id:-1,
+              x:0, y:0,
+              lx:0, ly:0, lt:0 };
+const pitchLine = el('pitchLine'), pitchTag = el('pitchTag');
+
+function hitStar(x, y) {
+  for (let i = stars.length-1; i >= 0; i--) {
+    const st = stars[i];
+    if (!st.dying && Math.hypot(st.x-x, st.y-y) < Math.max(st.r*1.9, 24)) return st;
+  }
+  return null;
+}
+
+function releaseHold() {
+  if (hold.st) hold.st.holding = false;
+  hold.st = null;
+}
+
+window.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  Audio.init();
+  ptr.down = true; ptr.moved = false;
+  ptr.id = e.pointerId;
+  ptr.x = e.clientX; ptr.y = e.clientY;
+  ptr.lx = e.clientX; ptr.ly = e.clientY;
+  ptr.lt = now();
+  pitchLine.classList.remove('show'); pitchTag.classList.remove('show');
+  const st = hitStar(e.clientX, e.clientY);
+  if (st) {
+    st.holding = true;                 // 按住期间：星对星尘静音
+    st.flash = Math.max(st.flash, 0.5); // 仅视觉回应，不出声
+    hold.st = st; hold.t0 = now();
+  }
+});
+
+window.addEventListener('pointermove', e => {
+  if (ptr.down && e.pointerId !== ptr.id) return;
+
+  if (!ptr.down) {
+    const idx = idxAtY(e.clientY), m = SCALE_META[idx];
+    pitchLine.style.top = e.clientY + 'px';
+    pitchTag.style.top = e.clientY + 'px';
+    pitchTag.querySelector('.gong').textContent = m.gong;
+    pitchTag.querySelector('.hertz').textContent = m.name;
+    pitchLine.classList.add('show');
+    pitchTag.classList.add('show');
+    return;
+  }
+
+  const sx = e.clientX - ptr.lx, sy = e.clientY - ptr.ly;
+
+  if (!ptr.moved && Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 8) {
+    ptr.moved = true;
+    releaseHold();                     // 转为拖动 → 退出待定状态
+  }
+  if (!ptr.moved) { ptr.lx = e.clientX; ptr.ly = e.clientY; return; }
+
+  const segLen = Math.hypot(sx, sy);
+  if (segLen > 1.5) {
+    const t = now();
+    const dtm = Math.max(t - ptr.lt, 0.006);
+    const spd = Math.min(segLen / dtm, 340);
+    const ux = sx / segLen, uy = sy / segLen;
+    const cnt = clamp(Math.round(segLen / 5), 1, 8);
+    for (let i = 0; i < cnt; i++) {
+      const f = (i + Math.random() * 0.8) / cnt;
+      const px = ptr.lx + sx * f + rand(-2.5, 2.5);
+      const py = ptr.ly + sy * f + rand(-2.5, 2.5);
+      const v = spd * rand(0.45, 0.9);
+      const a = Math.atan2(uy, ux) + rand(-0.45, 0.45);
+      spray(px, py, Math.cos(a)*v, Math.sin(a)*v);
+    }
+    Guide.notify('spray', cnt);
+    ptr.lt = t;
+  }
+  ptr.lx = e.clientX; ptr.ly = e.clientY;
+});
+
+window.addEventListener('pointerup', e => {
+  if (!ptr.down || e.pointerId !== ptr.id) return;
+  ptr.down = false;
+  const pressed = hold.st;
+  releaseHold();
+
+  // 短按星体 → 松开瞬间拨弦（长按路径不会走到这里，删除全程无声）
+  if (!ptr.moved && pressed && !pressed.dying && now() - ptr.lt < HOLD_DELAY) {
+    pluckStar(pressed);
+    return;
+  }
+
+  // 单击空白 → 造星
+  if (!ptr.moved && now() - ptr.lt < 0.35 && !hitStar(e.clientX, e.clientY)
+      && !e.target.closest('button')) {
+    createStar(clamp(e.clientX, 40, W-40)/W, clamp(e.clientY, 40, H-40)/H);
+    Guide.notify('star');
+  }
+});
+window.addEventListener('pointercancel', () => { ptr.down = false; releaseHold(); });
+main.addEventListener('contextmenu', e => e.preventDefault());
+
+/* 新星 0.9 秒出生保护：按住刚诞生的星不会进入熄灭计时 */
+function holdCheck(t) {
+  if (!hold.st || ptr.moved) return;
+  if (t - hold.st.born < 0.9) hold.t0 = t;
+}
+
+/* ---------------- 引路曲 ---------------- */
+el('btnDemo').addEventListener('click', function (e) {
+  e.stopPropagation();
+  Audio.init();
+  this.disabled = true;
+  const seq = [[0.30,0.80],[0.52,0.60],[0.70,0.42],[0.44,0.28],[0.63,0.17]];
+  seq.forEach((p, i) => setTimeout(() => createStar(p[0], p[1]), i*480));
+  setTimeout(() => { this.disabled = false; }, seq.length*480 + 400);
+});
+
+/* ---------------- 重置 ---------------- */
+el('btnReset').addEventListener('click', e => {
+  e.stopPropagation();
+  for (const st of [...stars]) killStar(st, true);
+  setTimeout(() => {
+    const c = createStar(0.5, 0.62, { silent:true });
+    c.flash = 1.2;
+    for (let k = 0; k < P.n; k++) orbitSpawn(k, c);
+    toast('已归于初弦', 2200);
+  }, 580);
+});
+
+/* ---------------- 静音 ---------------- */
+el('sound').addEventListener('click', function (e) {
+  e.stopPropagation();
+  Audio.init();
+  this.classList.toggle('muted', Audio.toggleMute());
+});
+
+/* ---------------- 尺寸 ---------------- */
+function resize() {
+  const ow = W;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  for (const c of [main, bg]) {
+    c.width = W*DPR; c.height = H*DPR;
+    c.style.width = W+'px'; c.style.height = H+'px';
+  }
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  paintBackground();
+  if (ow) for (const st of stars) { st.x = st.nx*W; st.y = st.ny*H; }
+}
+let rzTimer;
+window.addEventListener('resize', () => { clearTimeout(rzTimer); rzTimer = setTimeout(resize, 120); });
+
+/* ---------------- 主循环 ---------------- */
+let lastT = 0, emaDt = 0.016, perfTick = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const t = now();
+  const dt = clamp(t - lastT, 0.001, 0.033);
+  lastT = t;
+
+  emaDt = emaDt*0.95 + dt*0.05;
+  if (++perfTick > 150) {
+    perfTick = 0;
+    if (emaDt > 0.028 && P.n > 700) P.n -= 300;
+    else if (emaDt < 0.016 && P.n < N_MAX) P.n += 200;
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+
+  holdCheck(t);
+  physics(dt);
+  drawStars(t, dt);
+  drawHold(t);
+  drawParticles();
+  drawSparks(dt);
+
+  Guide.tick();
+}
+
+/* ---------------- 启动 ---------------- */
+resize();
+prologue();
+lastT = now();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
