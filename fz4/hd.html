@@ -155,6 +155,94 @@ body.show-title .status{opacity:1;}
 }
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}}
 
+/* ---------- E4：观测任务面板（光遇式 · 左上角） ---------- */
+.top-left{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:clamp(14px,2.2vh,26px);
+  min-width:0;
+}
+.quest{
+  width:min(258px,74vw);
+  pointer-events:none;
+  background:rgba(8,8,12,.6);
+  border:1px solid var(--line);
+  opacity:0;
+  transform:translateY(10px);
+  transition:opacity .9s ease .5s,transform .9s cubic-bezier(.22,1,.3,1) .5s;
+}
+body.show-hud .quest{opacity:1;transform:none;}
+.q-head{
+  appearance:none;
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:11px 14px;
+  background:transparent;
+  border:0;cursor:pointer;
+  font:inherit;
+  pointer-events:auto;
+  text-align:left;white-space:nowrap;
+}
+.q-head:hover{background:rgba(255,176,102,.05);}
+.q-head:hover .q-t,.q-head:hover .q-ic{color:var(--ink);}
+.q-head:focus-visible{outline:1px solid var(--accent);outline-offset:-1px;}
+.q-ic{
+  color:var(--accent);font-size:11px;
+  text-shadow:0 0 10px rgba(255,176,102,.6);
+  transition:color .25s;
+}
+.q-t{font-size:10px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;transition:color .25s;}
+.q-n{font-size:10px;color:var(--faint);letter-spacing:.14em;font-variant-numeric:tabular-nums;margin-left:auto;}
+.q-ch{font-size:9px;color:var(--faint);transition:transform .45s cubic-bezier(.22,1,.3,1);}
+.quest.closed .q-ch{transform:rotate(-90deg);}
+.q-body{
+  max-height:min(520px,calc(100vh - 380px));
+  overflow-y:auto;overflow-x:hidden;
+  transition:max-height .5s cubic-bezier(.22,1,.3,1),opacity .4s ease;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(236,231,221,.18) transparent;
+}
+.q-body::-webkit-scrollbar{width:4px;}
+.q-body::-webkit-scrollbar-thumb{background:rgba(236,231,221,.18);}
+.q-body::-webkit-scrollbar-track{background:transparent;}
+.quest.closed .q-body{max-height:0;opacity:0;overflow:hidden;}
+.q-tut{
+  display:none;
+  margin:0 14px 10px;padding:8px 11px;
+  border:1px solid rgba(255,176,102,.38);
+  background:rgba(255,176,102,.05);
+}
+.q-tut.on{display:block;}
+.q-tut .qt-k{font-size:8px;letter-spacing:.3em;color:var(--accent);text-transform:uppercase;margin-bottom:5px;}
+.q-tut .qt-t{font-size:10px;letter-spacing:.12em;color:rgba(236,231,221,.82);line-height:1.75;}
+.q-list{list-style:none;margin:0;padding:0 14px 12px;}
+.q-item{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:6px 0 5px;
+  border-top:1px solid rgba(236,231,221,.08);
+}
+.q-item:first-child{border-top:0;}
+.q-mark{
+  flex:none;width:13px;height:13px;margin-top:1px;
+  border:1px solid rgba(236,231,221,.3);border-radius:50%;
+  display:grid;place-items:center;
+  font-size:8px;color:transparent;
+  transition:background .4s,border-color .4s,box-shadow .4s,color .4s;
+}
+.q-tx{display:flex;flex-direction:column;min-width:0;}
+.q-nm{font-size:10.5px;letter-spacing:.18em;color:rgba(236,231,221,.6);transition:color .4s;}
+.q-tp{font-size:9px;letter-spacing:.1em;color:var(--faint);line-height:1.6;margin-top:2px;}
+.q-item.done .q-mark{
+  background:var(--accent);border-color:var(--accent);color:#241203;
+  box-shadow:0 0 9px rgba(255,176,102,.75);
+}
+.q-item.done .q-nm{color:var(--accent);}
+.q-item.just{animation:qJust 1.9s ease;}
+@keyframes qJust{0%{background:rgba(255,176,102,.2);}100%{background:transparent;}}
+
 /* ---------- 尺度面板 ---------- */
 .scale{
   display:flex;
@@ -354,7 +442,8 @@ body.show-hud .hint:not(.hide){opacity:1;}
   overflow-y:auto;
   pointer-events:auto;
 }
-.tools.open{transform:none;}
+.tools.open{transform:none;
+  transition:transform .5s cubic-bezier(.22,1,.3,1) .3s;}   /* 面板/底排先下去，抽屉再拉出 */
 .tools h2{
   font-family:"Songti SC","Noto Serif SC","Source Han Serif SC",serif;
   font-size:24px;font-weight:600;letter-spacing:.12em;
@@ -378,6 +467,17 @@ body.lab .trow.orbit-only{opacity:.35;pointer-events:none;}
   cursor:pointer;white-space:nowrap;
   transition:border-color .25s,color .25s,background .25s;
 }
+#camPaste,#rayPaste{
+  flex:1;min-width:0;
+  appearance:none;background:rgba(10,10,14,.5);
+  border:1px solid var(--line);
+  color:var(--dim);font:inherit;font-size:10px;
+  letter-spacing:.06em;padding:7px 10px;
+  outline:none;
+  transition:border-color .25s;
+}
+#camPaste:focus,#rayPaste:focus{border-color:rgba(236,231,221,.4);}
+#camPaste::placeholder,#rayPaste::placeholder{color:rgba(236,231,221,.28);letter-spacing:.06em;}
 .pill:hover{border-color:rgba(236,231,221,.4);color:var(--ink);}
 .pill[aria-pressed="true"]{border-color:rgba(255,176,102,.55);color:var(--accent);}
 .pill.wide{flex:1;}
@@ -432,23 +532,41 @@ body.show-anno .anno{opacity:1;}
   pointer-events:none;z-index:2;opacity:0;transition:opacity .4s ease;
 }
 body.lab #trace{opacity:1;}
-body.lab .bottom{opacity:0 !important;pointer-events:none !important;}
+/* 编排：进实验室 / 开工具时，底排小按钮先降下去（纯位移，无淡出） */
+body.lab .bottom,
+body.tools-open .bottom{
+  transform:translateY(200%);
+  pointer-events:none !important;
+  transition:transform .35s cubic-bezier(.45,0,.65,.35);
+}
+/* 退出实验室 / 关工具时：等面板或抽屉先回去（延迟 .45s），底排再升回来 */
+body.lab-fx.show-hud:not(.lab):not(.tools-open) .bottom{
+  transition:transform .55s cubic-bezier(.22,1,.3,1) .45s;
+}
 body.lab .anno{opacity:0 !important;}
 body.lab .hint{opacity:0 !important;}
 .lab-panel{
   position:fixed;
-  left:clamp(20px,3.4vw,46px);
+  right:clamp(20px,3.4vw,46px);
   bottom:clamp(20px,3.4vw,46px);
   z-index:7;
   width:min(360px, calc(100vw - 120px));
   padding:18px 20px;
   background:rgba(8,8,12,.86);
   border:1px solid var(--line);
-  opacity:0;transform:translateY(10px);
-  transition:opacity .5s ease,transform .5s cubic-bezier(.22,1,.3,1);
+  transform:translateY(115%);   /* 藏在屏幕下沿外：纯位移升降，无淡出 */
+  transition:transform .5s cubic-bezier(.22,1,.3,1);
   pointer-events:none;
 }
-body.lab .lab-panel{opacity:1;transform:none;pointer-events:auto;}
+body.lab .lab-panel{
+  transform:none;pointer-events:auto;
+  transition:transform .5s cubic-bezier(.22,1,.3,1) .35s;   /* 底排降下去之后面板再升上来 */
+}
+/* 工具打开：实验室面板先降下去 */
+body.lab.tools-open .lab-panel{
+  transform:translateY(115%);pointer-events:none;
+  transition:transform .35s cubic-bezier(.45,0,.65,.35);
+}
 .lab-panel .lt{
   font-family:"Songti SC","Noto Serif SC",serif;
   font-size:20px;letter-spacing:.14em;margin-bottom:8px;
@@ -506,14 +624,8 @@ body.lab .lab-panel{opacity:1;transform:none;pointer-events:auto;}
   border-color:rgba(120,220,255,.5);
   color:rgb(150,225,255);
 }
-.lab-tools{
-  position:fixed;
-  right:clamp(20px,3.4vw,46px);
-  bottom:clamp(20px,3.4vw,46px);
-  z-index:7;
-  display:none;
-}
-body.lab .lab-tools{display:block;}
+/* 末行对半分：工具 | 退出实验室 */
+.lab-panel .lb.split button{flex:1 1 0;}
 
 /* ---------- E2：引导卡片 ---------- */
 .tut{
@@ -666,9 +778,13 @@ body.falling .fall{opacity:1;visibility:visible;}
   .scale{display:none;}
   h1{letter-spacing:.1em;}
   button{padding:9px 11px;font-size:9px;letter-spacing:.12em;}
+  .quest{width:min(238px,86vw);}
+  .top-left{gap:12px;}
 }
 @media (prefers-reduced-motion: reduce){
   .dot{animation:none;}
+  .q-body,.q-ch{transition:none;}
+  .q-item.just{animation:none;}
 }
 </style>
 </head>
@@ -679,10 +795,24 @@ body.falling .fall{opacity:1;visibility:visible;}
 
 <div class="overlay">
   <div class="top">
+    <div class="top-left">
     <div class="brand">
       <div class="overline">Schwarzschild &middot; Real-time Ray Tracing</div>
       <h1>事件视界</h1>
       <div class="sub">黑洞吸积盘 <em>&times;</em> 引力透镜 &nbsp;·&nbsp; WebGL 光线弯曲实时模拟</div>
+    </div>
+    <div class="quest" id="questPanel">
+      <button class="q-head" id="qHead" aria-expanded="true" title="观测挑战（点击折叠）">
+        <span class="q-ic">✦</span>
+        <span class="q-t">观测挑战</span>
+        <span class="q-n" id="qCount">0/9</span>
+        <span class="q-ch">▾</span>
+      </button>
+      <div class="q-body">
+        <div class="q-tut" id="qTut"></div>
+        <ul class="q-list" id="qList"></ul>
+      </div>
+    </div>
     </div>
     <div class="top-right">
       <div class="status"><span class="dot"></span>Live&nbsp;·&nbsp;GR Simulation</div>
@@ -768,7 +898,7 @@ body.falling .fall{opacity:1;visibility:visible;}
   <div class="formula">
     <b>光线实验室</b>&nbsp;&nbsp;自由飞行与点击追踪为体验性模拟；测地线积分为史瓦西近似，观察者频移为静态近似。<br>
     <b>稳定器</b>&nbsp;&nbsp;开启后抵消引力（预算 0.135 Rs/s²）：10 Rs 外完全悬停，以内被逐步压倒；向内坠速封顶 0.3c——只限速、不提速，切向与向外仍可达引擎极速。潮汐与事件视界均不豁免：视界不是力，是时空几何，越过即信号中断。频移与音高照常随位置变化：光不认稳定器。<br>
-    <b>观测挑战与引导</b>&nbsp;&nbsp;五项挑战与四步引导的进度只记录在本地浏览器，不上传数据。
+    <b>观测挑战与引导</b>&nbsp;&nbsp;九项挑战与四步引导的进度只记录在本地浏览器，不上传数据。
   </div>
 </aside>
 
@@ -810,6 +940,17 @@ body.falling .fall{opacity:1;visibility:visible;}
   <div class="trow">
     <button id="btnCopy" class="pill wide">复制相机参数</button>
   </div>
+  <div class="trow">
+    <input type="text" id="camPaste" placeholder="粘贴 yaw / pitch / dist" aria-label="粘贴相机参数" autocomplete="off" spellcheck="false">
+    <button id="btnGoto" class="pill" title="跳到粘贴的相机位置">移动</button>
+  </div>
+  <div class="trow">
+    <button id="btnCopyRay" class="pill wide">复制光线参数</button>
+  </div>
+  <div class="trow">
+    <input type="text" id="rayPaste" placeholder="粘贴 pos / dir 六个数" aria-label="粘贴光线参数" autocomplete="off" spellcheck="false">
+    <button id="btnGoRay" class="pill" title="按此光线发射">发射</button>
+  </div>
   <p class="tip">B 网格 · G 扭曲 · F 画幅 · N 标注 · L 实验室</p>
 </aside>
 
@@ -826,7 +967,7 @@ body.falling .fall{opacity:1;visibility:visible;}
 
 <div class="lab-panel" id="labPanel">
   <div class="lt">光线实验室</div>
-  <div class="li">点击放置光球 · 拖动尖端瞄准 · WASD/QE 飞行 · 按住 P 预览 · C 跟踪光线 · V 稳定器</div>
+  <div class="li">点击放置光球 · 拖动尖端瞄准 · WASD/QE 飞行 · 按住 P 预览 · C 跟随光球 · V 稳定器</div>
   <div class="lr">
     <span>r</span><b id="labR">26.0</b><small>Rs</small>
     <span>状态</span><b id="labState">自由飞行</b>
@@ -852,11 +993,14 @@ body.falling .fall{opacity:1;visibility:visible;}
   </div>
   <div class="lb">
     <button id="btnReplay" class="primary">开始模拟</button>
-    <button id="btnFollow">跟踪光线</button>
+    <button id="btnFollow" aria-pressed="false" title="选项：开始模拟后跟随光球 · 光球居中，拖拽绕光球转机位、滚轮调距离">跟随光球</button>
+    <button id="btnAimBH" aria-pressed="false" title="选项：跟随时黑洞在光球正后方 · 跟随中点击立即转过去">镜头对准黑洞</button>
+  </div>
+  <div class="lb split">
+    <button id="btnLabTools">工具</button>
     <button id="btnLabExit">退出实验室</button>
   </div>
 </div>
-<button id="btnLabTools" class="lab-tools">工具</button>
 
 <div id="coarse"><p>本实验需要键盘与鼠标。<br>请在桌面端打开以获得完整体验。</p></div>
 
@@ -1098,18 +1242,18 @@ vec3 gridEmission(vec3 q, float rq){
 
 /* ---------- 3D 笛卡尔晶格：三族正交的线 ---------- */
 vec3 lattice(vec3 p, float dt){
-  const float S = 2.0;
+  const float S = 4.0;
   vec3 a = abs(fract(p / S + 0.5) - 0.5) * S;
   float dX = length(vec2(a.y, a.z));   /* 沿 X 的线：y、z 同时贴线 */
   float dY = length(vec2(a.x, a.z));
   float dZ = length(vec2(a.x, a.y));
-  float wd = clamp(length(p - uCamPos) * 0.006, 0.05, 0.30);
+  float wd = clamp(0.055 + length(p - uCamPos) * 0.0035, 0.055, 0.10);   /* 细线，远处略增粗保连续但不糊 */
   vec3 col = vec3(0.0);
   col += vec3(1.00, 0.24, 0.18) * exp(-pow(dX / wd, 2.0));   /* X 红 */
   col += vec3(0.24, 1.00, 0.34) * exp(-pow(dY / wd, 2.0));   /* Y 绿 */
   col += vec3(0.30, 0.55, 1.00) * exp(-pow(dZ / wd, 2.0));   /* Z 蓝 */
-  float fade = 1.0 - smoothstep(16.0, 28.0, length(p));
-  return col * fade * (0.55 * dt * 4.0);
+  float fade = 1.0 - smoothstep(9.0, 18.0, length(p));   /* 收近覆盖范围：视野里少几层笼子 */
+  return col * fade * (0.16 * dt * 4.0);   /* 弱光细线；叠加另有封顶，不会糊屏 */
 }
 
 /* ---------- 背景星空 ---------- */
@@ -1190,6 +1334,7 @@ void main(){
   float h2 = dot(L, L);
 
   vec3 col = vec3(0.0);
+  vec3 g3acc = vec3(0.0);   /* 3D 网格单独累积，末端封顶：顺轴视线不会叠爆 */
   float trans = 1.0;
   float glow = 0.0;
   bool captured = false;
@@ -1237,10 +1382,17 @@ void main(){
       col += trans * vec3(1.0, 0.42, 0.14) * (hz * dt * 0.12);
     }
 
-    /* 3D 晶格：在穿越块之后，保证盘的不透明度已扣除 */
+    /* 3D 晶格：在穿越块之后，保证盘的不透明度已扣除；单独累积。
+       每段三个子采样点——行进步长比线宽粗，单点采样会漏线出碎点 */
     if (uGrid3 > 0.001){
       vec3 pm = (prev + p) * 0.5;
-      if (dot(pm, pm) < 784.0) col += trans * lattice(pm, dt) * uGrid3;
+      if (dot(pm, pm) < 400.0){
+        g3acc += trans * (
+          lattice(mix(prev, p, 0.25), dt) +
+          lattice(pm, dt) +
+          lattice(mix(prev, p, 0.75), dt)
+        ) * (1.0 / 3.0);
+      }
     }
 
     /* 光子球附近的辉光积累 */
@@ -1254,6 +1406,9 @@ void main(){
     col += trans * background(normalize(v));
     col += vec3(1.0, 0.50, 0.20) * glow * 0.03 * trans;
   }
+
+  /* 3D 网格：淡入淡出系数在末端统一乘，线核封顶不过曝 */
+  col += min(g3acc * uGrid3, vec3(0.22));
 
   fragColor = vec4(col, 1.0);
 }`;
@@ -1868,13 +2023,19 @@ function setVirtualCursor(x, y){
 
 /* 统一「转头」约定：鼠标左移 → 向左看 */
 function applyDrag(dx, dy){
+  /* 跟随光球：拖拽 = 绕光球调机位（对准黑洞与否同款） */
+  if (labMode && followCam && followCam.phase !== 'return'){
+    followCam.orbAz -= dx * 0.0052;
+    followCam.orbEl = Math.max(-1.55, Math.min(1.55, followCam.orbEl + dy * 0.0042));
+    return;
+  }
   if (labMode){
     labYaw -= dx * 0.0052;
     labPitch += dy * 0.0042;
     labPitch = Math.max(-1.55, Math.min(1.55, labPitch));
     return;
   }
-  cam.tYaw -= dx * 0.0052;
+  cam.tYaw -= dx * 0.0052 * (Math.abs(cam.pitch) > Math.PI / 2 ? -1 : 1);   /* 翻过极点（>90°）后反转水平方向，保持「左移=向左看」 */
   cam.tPitch += dy * 0.0042;
   lastInteract = performance.now();
 }
@@ -1889,11 +2050,13 @@ canvas.addEventListener('pointerdown', (e) => {
   if (demoOn) setDemo(false);
 
   if (labMode && followCam){
-    if (followCam.phase !== 'return') beginReturn();
-    return;
+    if (followCam.phase === 'return'){
+      return;   /* 回程中不再响应 */
+    }
+    /* 跟随中（含对准黑洞）：拖拽 = 绕光球调机位，点击不再退出跟踪 */
   }
 
-  if (labMode && orb && !death){
+  if (labMode && orb && !death && !followCam){
     const hit = beginGizmoDrag(e.clientX, e.clientY);
     if (hit){
       editDrag = hit;
@@ -2021,7 +2184,14 @@ document.addEventListener('pointermove', () => {
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   if (demoOn) setDemo(false);
-  if (labMode) return; /* 实验室禁用滚轮：移动只走 WASD 物理引擎 */
+  if (labMode){
+    /* 跟随光球（含对准黑洞）：滚轮调机位到光球的距离（轨道球半径） */
+    if (followCam && followCam.phase !== 'return'){
+      followCam.orbDist = Math.max(0.25, Math.min(8, followCam.orbDist * Math.exp(e.deltaY * 0.0011)));
+      uiLastMove = performance.now();
+    }
+    return; /* 其余实验室状态禁用滚轮：移动只走 WASD 物理引擎 */
+  }
   cancelIntro();
   uiLastMove = performance.now();
   cam.tDist = Math.max(MIN_DIST, Math.min(MAX_DIST, cam.tDist * Math.exp(e.deltaY * 0.0011)));
@@ -2332,12 +2502,7 @@ btnCinema.addEventListener('click', () => setCinema(!cinema));
 
 function setAbout(open){
   cancelIntro();
-  if (open && tools.classList.contains('open')){
-    tools.classList.remove('open');
-    tools.setAttribute('aria-hidden', 'true');
-    btnTools.setAttribute('aria-pressed', 'false');
-    btnLabTools.setAttribute('aria-pressed', 'false');
-  }
+  if (open && tools.classList.contains('open')) setTools(false);
   about.classList.toggle('open', open);
   about.setAttribute('aria-hidden', String(!open));
 }
@@ -2349,6 +2514,8 @@ const btnLabTools = document.getElementById('btnLabTools');
 
 function setTools(open){
   tools.classList.toggle('open', open);
+  document.body.classList.toggle('tools-open', open);   /* 编排：底排/面板先下去，抽屉再拉出 */
+  if (open) document.body.classList.add('lab-fx');     /* 启用关闭编排（不影响开场入场动画） */
   tools.setAttribute('aria-hidden', String(!open));
   btnTools.setAttribute('aria-pressed', String(open));
   btnLabTools.setAttribute('aria-pressed', String(open));
@@ -2466,6 +2633,135 @@ function copyParams(){
 }
 btnCopy.addEventListener('click', copyParams);
 
+/* ---------- 粘贴相机参数跳转 ---------- */
+const camPaste = document.getElementById('camPaste');
+const btnGoto = document.getElementById('btnGoto');
+
+function gotoFeedback(txt){
+  btnGoto.textContent = txt;
+  setTimeout(() => { btnGoto.textContent = '移动'; }, 1400);
+}
+
+function gotoParams(){
+  const s = camPaste.value.trim();
+  if (!s){ gotoFeedback('先粘贴'); return; }
+  let yaw, pitch, dist;
+  /* 优先匹配「复制相机参数」的格式：yaw=20.0° pitch=9.2° dist=26.0Rs */
+  const m = s.match(/yaw\s*[=：:]?\s*(-?[\d.]+)\s*[°º]?\s*[,，]?\s*pitch\s*[=：:]?\s*(-?[\d.]+)\s*[°º]?\s*[,，]?\s*dist\s*[=：:]?\s*([\d.]+)\s*(?:Rs)?/i);
+  if (m){
+    yaw = +m[1]; pitch = +m[2]; dist = +m[3];
+  } else {
+    /* 兜底：直接粘三个数字（yaw pitch dist） */
+    const nums = s.match(/-?[\d.]+/g);
+    if (nums && nums.length >= 3){
+      yaw = +nums[0]; pitch = +nums[1]; dist = +nums[2];
+    }
+  }
+  if (!isFinite(yaw) || !isFinite(pitch) || !isFinite(dist)){
+    gotoFeedback('格式错误');
+    return;
+  }
+  const yr = yaw * Math.PI / 180;
+  const pr = Math.max(-89, Math.min(89, pitch)) * Math.PI / 180;
+  const dr = Math.max(MIN_DIST, Math.min(MAX_DIST, dist));
+
+  if (labMode){
+    /* 实验室内：把观察者挪到同一球面位置，速度清零 */
+    const cp = Math.cos(pr), sp = Math.sin(pr);
+    labPos = [dr * cp * Math.sin(yr), dr * sp, dr * cp * Math.cos(yr)];
+    labVel = [0, 0, 0];
+    labYaw = yr;
+    labPitch = pr;
+    updateLabReadouts();
+  } else {
+    cancelIntro();
+    /* 方位角取最短路径，避免绕远路 */
+    let dy = ((yr - cam.yaw) % TAU + TAU) % TAU;
+    if (dy > Math.PI) dy -= TAU;
+    cam.tYaw = cam.yaw + dy;
+    cam.tPitch = pr;
+    cam.tDist = dr;
+    lastInteract = performance.now();
+  }
+  gotoFeedback('已移动');
+}
+btnGoto.addEventListener('click', gotoParams);
+camPaste.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter'){ e.preventDefault(); gotoParams(); }
+});
+
+/* ---------- 复制 / 粘贴光线参数 ---------- */
+const btnCopyRay = document.getElementById('btnCopyRay');
+const rayPaste = document.getElementById('rayPaste');
+const btnGoRay = document.getElementById('btnGoRay');
+
+function copyRayParams(){
+  if (!orb){
+    btnCopyRay.textContent = '先放光球';
+    setTimeout(() => { btnCopyRay.textContent = '复制光线参数'; }, 1400);
+    return;
+  }
+  const f = (v) => v.toFixed(3);
+  const text = [
+    '事件视界 · 光线参数',
+    'pos=' + orb.pos.map(f).join(', ') + ' Rs',
+    'dir=' + orb.dir.map(f).join(', ')
+  ].join('\n');
+  const done = () => {
+    btnCopyRay.textContent = '已复制';
+    setTimeout(() => { btnCopyRay.textContent = '复制光线参数'; }, 1400);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(text); done(); });
+  } else {
+    fallbackCopy(text);
+    done();
+  }
+}
+btnCopyRay.addEventListener('click', copyRayParams);
+
+function goRayFeedback(txt){
+  btnGoRay.textContent = txt;
+  setTimeout(() => { btnGoRay.textContent = '发射'; }, 1400);
+}
+
+function goRayParams(){
+  const s = rayPaste.value.trim();
+  if (!s){ goRayFeedback('先粘贴'); return; }
+  let pos = null, dir = null;
+  const mp = s.match(/pos\s*[=：:]?\s*(-?[\d.]+)\s*[,，]\s*(-?[\d.]+)\s*[,，]\s*(-?[\d.]+)/i);
+  const md = s.match(/dir\s*[=：:]?\s*(-?[\d.]+)\s*[,，]\s*(-?[\d.]+)\s*[,，]\s*(-?[\d.]+)/i);
+  if (mp) pos = [+mp[1], +mp[2], +mp[3]];
+  if (md) dir = [+md[1], +md[2], +md[3]];
+  if (!pos || !dir){
+    /* 兜底：连续六个数字 = pos 三个 + dir 三个 */
+    const nums = s.match(/-?[\d.]+/g);
+    if (!pos && nums && nums.length >= 6) pos = [+nums[0], +nums[1], +nums[2]];
+    if (!dir && nums && nums.length >= 6) dir = [+nums[3], +nums[4], +nums[5]];
+  }
+  if (!pos || !dir || pos.some(v => !isFinite(v)) || dir.some(v => !isFinite(v))){
+    goRayFeedback('格式错误');
+    return;
+  }
+  const pl = Math.hypot(pos[0], pos[1], pos[2]);
+  const dl = Math.hypot(dir[0], dir[1], dir[2]);
+  if (pl < 1.2){ goRayFeedback('离黑洞太近'); return; }
+  if (pl > 60){ pos = pos.map(v => v * 60 / pl); }   /* 钳回积分域 */
+  if (dl < 1e-6){ goRayFeedback('方向为零'); return; }
+  dir = dir.map(v => v / dl);   /* 方向归一化 */
+  if (death){ goRayFeedback('坠毁中'); return; }
+  if (!labMode) setLab(true);
+  orb = { pos: pos, dir: dir };
+  previewTrace = null;
+  previewDirty = false;
+  if (runSim() === false){ goRayFeedback('发射失败'); return; }
+  goRayFeedback('已发射');
+}
+btnGoRay.addEventListener('click', goRayParams);
+rayPaste.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter'){ e.preventDefault(); goRayParams(); }
+});
+
 /* ---------- URL 状态 ---------- */
 let hashTimer = null;
 function writeHash(){
@@ -2561,7 +2857,11 @@ const CHALLENGES = [
   { key: 'deflect', name: '大偏折',     tip: '逃逸光线偏折角 δ ≥ 30°' },
   { key: 'photon',  name: '光子球之吻', tip: '光线掠过光子球（1.4–1.6 Rs）' },
   { key: 'wind',    name: '缠绕逃逸',   tip: '绕黑洞 ≥ 1 圈后逃逸' },
-  { key: 'hover',   name: '引力悬停',   tip: '开启稳定器，在 10–14 Rs 悬停 1.5 秒' }
+  { key: 'hover',   name: '引力悬停',   tip: '开启稳定器，在 10–14 Rs 悬停 1.5 秒' },
+  { key: 'horizon', name: '不归点',     tip: '驾驶飞船越过事件视界（信号中断）' },
+  { key: 'gaze',    name: '凝视深渊',   tip: '影院模式下静观黑洞 60 秒，不做任何操作' },
+  { key: 'ring',    name: '不择手段的前进', tip: '找到首尾相接的爱因斯坦环，与它对视 30 秒' },
+  { key: 'beyond',  name: '在所有坠落之外', tip: '实验室内待在引力圈（引力有明显影响区）内 60 秒，且不坠入黑洞' }
 ];
 let chState = {};
 try {
@@ -2590,6 +2890,8 @@ function unlockCh(key){
   chState[key] = true;
   saveCh();
   renderChRow();
+  questJust = key;
+  renderQuestPanel();
   const c = CHALLENGES.find(x => x.key === key);
   captionEl.textContent = '挑战达成 · ' + c.name;
   captionEl.classList.add('on');
@@ -2604,6 +2906,115 @@ function judgeTrace(res){
   if (isFinite(res.deflect) && res.deflect >= 30 * Math.PI / 180) unlockCh('deflect');
   if (res.photon) unlockCh('photon');
   if (res.wind >= 1) unlockCh('wind');
+}
+
+/* ============================================================
+   E5：不归点 / 凝视深渊 / 爱因斯坦环 成就判定
+   ============================================================ */
+/* 与着色器中的爱因斯坦环彩蛋方位保持一致（background() 的 g3） */
+const G3DIR = (function(){
+  const v = [0.15, 0.02, 0.99];
+  const l = Math.hypot(v[0], v[1], v[2]);
+  return [v[0] / l, v[1] / l, v[2] / l];
+})();
+const COS_RING_ALIGN = Math.cos(3 * Math.PI / 180);   /* 观察者—黑洞—星系三点共线 3° 内：环必然首尾相接 */
+const COS_RING_LOOK = Math.cos(10 * Math.PI / 180);  /* 镜头看向黑洞（对视） */
+const COS_RING_WIDE = Math.cos(15 * Math.PI / 180); /* 近轴预筛：交给输出层检测裁决 */
+let einsteinT = 0;
+let ringPixelVerdict = false;
+let ringPixelTimer = 0;
+
+/* 凝视深渊：影院模式静观 60 秒，无任何操作 */
+function judgeGaze(nowMs){
+  if (document.body.classList.contains('cinema') && nowMs - uiLastMove > 60000){
+    unlockCh('gaze');
+  }
+}
+
+/* 输出层圆环检测：黑洞周围按爱因斯坦角采样一圈，首尾相接的亮环才算「看见环」 */
+function detectRingPixels(camPos, camFwd, camRight, camUp){
+  const W = canvas.width, H = canvas.height;
+  const th = Math.tan(FOV / 2);
+  const pl = vlen(camPos) || 1;
+  const d0 = [-camPos[0]/pl, -camPos[1]/pl, -camPos[2]/pl];
+  const df = d0[0]*camFwd[0] + d0[1]*camFwd[1] + d0[2]*camFwd[2];
+  if (df < 0.25) return false;   /* 黑洞偏离画面太远 */
+  const dr = d0[0]*camRight[0] + d0[1]*camRight[1] + d0[2]*camRight[2];
+  const du = d0[0]*camUp[0] + d0[1]*camUp[1] + d0[2]*camUp[2];
+  const cx = W/2 + (dr/df)/th * (H/2);
+  const cy = H/2 + (du/df)/th * (H/2);   /* gl 坐标系（原点在左下） */
+  const thetaE = Math.sqrt(2 / Math.max(pl, 4));
+  let R = Math.tan(thetaE) / th * (H / 2);
+  R = Math.max(10, Math.min(R, Math.min(W, H) * 0.65));
+  const S = Math.min(W, Math.min(H, Math.ceil(R * 2.7)));
+  const x0 = Math.max(0, Math.min(W - S, Math.round(cx - S/2)));
+  const y0 = Math.max(0, Math.min(H - S, Math.round(cy - S/2)));
+  const buf = new Uint8Array(S * S * 4);
+  try { gl.readPixels(x0, y0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, buf); }
+  catch (_) { return false; }
+  const N = 32, RF = [0.72, 0.85, 1.0, 1.15];
+  let bmax = 0;
+  const bright = new Array(N).fill(0);
+  for (let a = 0; a < N; a++){
+    const ang = (a / N) * Math.PI * 2;
+    let bm = 0;
+    for (let f = 0; f < RF.length; f++){
+      const px = Math.round(S/2 + Math.cos(ang) * R * RF[f]);
+      const py = Math.round(S/2 + Math.sin(ang) * R * RF[f]);
+      if (px < 0 || py < 0 || px >= S || py >= S) continue;
+      const i = (py * S + px) * 4;
+      const b = buf[i] + buf[i+1] + buf[i+2];
+      if (b > bm) bm = b;
+    }
+    bright[a] = bm;
+    if (bm > bmax) bmax = bm;
+  }
+  if (bmax < 96) return false;   /* 整体太暗：没有可见结构 */
+  let hit = 0;
+  for (let a = 0; a < N; a++) if (bright[a] >= bmax * 0.30) hit++;
+  return hit >= N * 0.85;   /* 32 个方位中 ≥86% 有亮弧：首尾相接 */
+}
+
+/* 爱因斯坦环（不择手段的前进）：严格三点共线（必然成环）直接累计；
+   近轴 15° 内改为低频检测渲染输出——真的画出首尾相接的圆环才算对视 */
+function judgeEinstein(dt, camPos, camFwd, camRight, camUp, nowMs){
+  if (warp < 0.5){ einsteinT = 0; return; }   /* 光线扭曲关闭时不成环 */
+  const pl = vlen(camPos) || 1;
+  const toBH = [-camPos[0] / pl, -camPos[1] / pl, -camPos[2] / pl];
+  const dA = toBH[0] * G3DIR[0] + toBH[1] * G3DIR[1] + toBH[2] * G3DIR[2];
+  const dL = camFwd[0] * toBH[0] + camFwd[1] * toBH[1] + camFwd[2] * toBH[2];
+  let ok = false;
+  if (dA > COS_RING_ALIGN && dL > COS_RING_LOOK){
+    ok = true;   /* 严格共线：环必然首尾相接 */
+  } else if (dA > COS_RING_WIDE && dL > COS_RING_WIDE){
+    ringPixelTimer -= dt;
+    if (ringPixelTimer <= 0){
+      ringPixelTimer = 1.0;
+      ringPixelVerdict = detectRingPixels(camPos, camFwd, camRight, camUp);
+    }
+    ok = ringPixelVerdict;
+  } else {
+    ringPixelVerdict = false;
+  }
+  if (ok){
+    einsteinT += dt;
+    lastInteract = nowMs;   /* 对视期间不触发闲置环绕，否则镜头会被转走 */
+    if (einsteinT >= 30) unlockCh('ring');
+  } else {
+    einsteinT = 0;
+  }
+}
+
+/* 在所有坠落之外：实验室内待在引力圈（rGrav，有明显引力影响区）内 60 秒且不死 */
+let endureT = 0;
+function judgeEndure(dt){
+  if (!labMode || death){ endureT = 0; return; }
+  if (vlen(labPos) < rGrav()){
+    endureT += dt;
+    if (endureT >= 60) unlockCh('beyond');
+  } else {
+    endureT = 0;
+  }
 }
 
 /* ============================================================
@@ -2634,9 +3045,11 @@ function showTut(){
   document.getElementById('tutN').textContent = (tutStep + 1) + '/4';
   document.getElementById('tutTxt').textContent = TUT_STEPS[tutStep];
   document.getElementById('tut').classList.add('on');
+  renderQuestTut();
 }
 function hideTut(){
   document.getElementById('tut').classList.remove('on');
+  renderQuestTut();
 }
 function tutNext(){
   if (tutStep < 0) return;
@@ -2661,6 +3074,48 @@ function tutSkip(){
 document.getElementById('tutSkip').addEventListener('click', (e) => {
   e.stopPropagation();
   tutSkip();
+});
+
+/* ============================================================
+   E4：观测任务面板（光遇式左上角清单 · 纯增量）
+   ============================================================ */
+let questJust = null;
+function renderQuestPanel(){
+  const list = document.getElementById('qList');
+  if (!list) return;
+  let done = 0, html = '';
+  for (let i = 0; i < CHALLENGES.length; i++){
+    const c = CHALLENGES[i];
+    const d = !!chState[c.key];
+    if (d) done++;
+    html += '<li class="q-item' + (d ? ' done' : '') + (questJust === c.key ? ' just' : '') + '"'
+         +  ' title="' + c.name + ' · ' + c.tip + '">'
+         +  '<span class="q-mark">✓</span>'
+         +  '<span class="q-tx"><span class="q-nm">' + c.name + '</span>'
+         +  '<span class="q-tp">' + c.tip + '</span></span></li>';
+  }
+  questJust = null;
+  list.innerHTML = html;
+  document.getElementById('qCount').textContent = done + '/' + CHALLENGES.length;
+}
+function renderQuestTut(){
+  const el = document.getElementById('qTut');
+  if (!el) return;
+  if (tutStep >= 0 && tutStep < TUT_STEPS.length){
+    el.innerHTML = '<div class="qt-k">当前引导 ' + (tutStep + 1) + '/' + TUT_STEPS.length + '</div>'
+                 + '<div class="qt-t">' + TUT_STEPS[tutStep] + '</div>';
+    el.classList.add('on');
+  } else {
+    el.classList.remove('on');
+  }
+}
+renderQuestPanel();
+renderQuestTut();
+
+const questPanelEl = document.getElementById('questPanel');
+document.getElementById('qHead').addEventListener('click', () => {
+  const closed = questPanelEl.classList.toggle('closed');
+  document.getElementById('qHead').setAttribute('aria-expanded', String(!closed));
 });
 
 /* 稳定器开关 */
@@ -2714,13 +3169,15 @@ function labUp(){
 function killFollow(){
   if (!followCam) return;
   followCam = null;
-  btnFollow.textContent = '跟踪光线';
+  syncCamBtns();
 }
 
 function setLab(on){
   if (on === labMode) return;
   labMode = on;
   document.body.classList.toggle('lab', on);
+  if (on) document.body.classList.add('lab-fx');   /* 首次进入后启用退出编排（不影响开场入场动画） */
+  if (!on && tools.classList.contains('open')) setTools(false);
   btnLab.setAttribute('aria-pressed', String(on));
   btnLab.textContent = on ? '退出' : '实验室';
 
@@ -2942,8 +3399,8 @@ document.getElementById('presetRow').addEventListener('click', (e) => {
 });
 
 /* ---------- 开始模拟 ---------- */
-btnReplay.addEventListener('click', () => {
-  if (!orb || death) return;
+function runSim(){
+  if (!orb || death) return false;
   killFollow();
   if (trace){
     traces.push(trace);
@@ -2962,6 +3419,7 @@ btnReplay.addEventListener('click', () => {
     org: [orb.pos[0], orb.pos[1], orb.pos[2]],
     t: 0
   };
+  buildTraceArc();   /* 弧长表：匀速插值用 */
   labSub = 'sim';
 
   /* E3：正式模拟计入挑战判定（预览不计入） */
@@ -2971,7 +3429,13 @@ btnReplay.addEventListener('click', () => {
   if (tutStep === 2) tutNext();
 
   updateLabReadouts();
-});
+
+  /* 跟随光球为选项：起跑时已选则自动跟随（对准黑洞为其子选项） */
+  if (followWanted) startFollow();
+
+  return true;
+}
+btnReplay.addEventListener('click', runSim);
 
 function resetOrbAndShip(){
   if (orb){
@@ -3257,6 +3721,7 @@ function triggerDeath(mode){
   if (mode === 1){
     fallTitle.textContent = '信号中断';
     fallSub.textContent = '观察者已越过事件视界 · 正在重置观测坐标';
+    unlockCh('horizon');   /* 成就：不归点 */
   } else {
     fallTitle.textContent = '探测器结构解体';
     fallSub.textContent = '潮汐梯度已超过机体耐受 · 正在重置观测坐标';
@@ -3314,14 +3779,33 @@ function startFollow(){
     trace.pts[1][2]-trace.pts[0][2]
   ]);
   const D0 = Math.min(5, Math.max(1.4, 0.55 * vlen(trace.pts[0])));
+
+  /* 跟随机位 = 以光球为球心的护卫机位：光球永远居中，
+     拖拽在球面上转机位、滚轮调半径、不自动转。
+     「镜头对准黑洞」只决定初始方位：黑洞在光球正后方；
+     普通跟随则从光球后方（沿飞行方向）起位 */
+  const r0 = vlen(trace.org);
+  const aimStart = aimWanted;
+  let az0, el0, dist0;
+  if (aimStart){
+    const toBH = vnorm([-trace.org[0], -trace.org[1], -trace.org[2]]);
+    az0 = Math.atan2(-toBH[0], -toBH[2]);
+    el0 = Math.asin(Math.max(-1, Math.min(1, -toBH[1])));
+    dist0 = Math.max(0.35, Math.min(2.6, Math.min(0.5 * r0, r0 - 1.15)));
+  } else {
+    az0 = Math.atan2(-d0[0], -d0[2]);
+    el0 = Math.asin(Math.max(-1, Math.min(1, -d0[1])));
+    dist0 = D0;
+  }
+
   followCam = {
-    pos: [
-      trace.pts[0][0]-d0[0]*D0,
-      trace.pts[0][1]-d0[1]*D0,
-      trace.pts[0][2]-d0[2]*D0
-    ],
+    pos: [0, 0, 0],
     fwd: d0,
     up,
+    aim: aimStart,
+    orbAz: az0,
+    orbEl: el0,
+    orbDist: dist0,
     phase: 'ride',
     holdT: 0,
     retT: 0,
@@ -3329,7 +3813,21 @@ function startFollow(){
     startPos: null,
     startFwd: null
   };
-  btnFollow.textContent = '退出跟踪';
+  {
+    const ce = Math.cos(el0), se = Math.sin(el0);
+    const ca = Math.cos(az0), sa = Math.sin(az0);
+    followCam.pos = [
+      trace.org[0] + ce * sa * dist0,
+      trace.org[1] + se * dist0,
+      trace.org[2] + ce * ca * dist0
+    ];
+    /* 起始视线直接对准光球头，保证开局就在屏幕中心 */
+    const h0 = traceHead();
+    const lx = h0[0]-followCam.pos[0], ly = h0[1]-followCam.pos[1], lz = h0[2]-followCam.pos[2];
+    const lp = Math.hypot(lx, ly, lz);
+    if (lp > 1e-4) followCam.fwd = [lx/lp, ly/lp, lz/lp];
+  }
+  syncCamBtns();
 
   /* E2 挂点⑤：步 3（跟踪光线）完成 */
   if (tutStep === 3) tutNext();
@@ -3352,6 +3850,39 @@ function exitFollow(){
   if (followCam && followCam.phase !== 'return') beginReturn();
 }
 
+/* 光球当前位置：按弧长匀速插值。
+   折线来自自适应积分（黑洞附近点密、远处点疏），按索引插值会导致
+   光球速度忽快忽慢，镜头跟着一顿一顿；弧长参数化后世界速度恒定。 */
+let traceArc = null;
+function buildTraceArc(){
+  const n = trace.pts.length;
+  const c = new Float64Array(n);
+  for (let i = 1; i < n; i++){
+    c[i] = c[i-1] + Math.hypot(
+      trace.pts[i][0]-trace.pts[i-1][0],
+      trace.pts[i][1]-trace.pts[i-1][1],
+      trace.pts[i][2]-trace.pts[i-1][2]
+    );
+  }
+  traceArc = c;
+}
+function traceHead(){
+  const n = trace.pts.length;
+  if (n < 2) return trace.pts[0];
+  if (!traceArc || traceArc.length !== n) buildTraceArc();
+  const total = traceArc[n-1];
+  if (total < 1e-9) return trace.pts[n-1];
+  const d = Math.max(0, Math.min(1, trace.t)) * total;
+  let lo = 0, hi = n - 1;              /* 二分：traceArc[lo] ≤ d < traceArc[hi] */
+  while (hi - lo > 1){
+    const mid = (lo + hi) >> 1;
+    if (traceArc[mid] <= d) lo = mid; else hi = mid;
+  }
+  const seg = traceArc[hi] - traceArc[lo];
+  const f = seg > 1e-12 ? Math.max(0, Math.min(1, (d - traceArc[lo]) / seg)) : 0;
+  return lerp3(trace.pts[lo], trace.pts[hi], f);
+}
+
 function updateFollow(dt){
   if (followCam.phase === 'return'){
     followCam.retT += dt;
@@ -3362,15 +3893,25 @@ function updateFollow(dt){
     return;
   }
 
-  const n = trace.pts.length;
-  const hi = Math.max(1, Math.min(n - 1, Math.floor(trace.t * n)));
-  const head = trace.pts[hi], prev = trace.pts[hi - 1];
-  let dir = [head[0]-prev[0], head[1]-prev[1], head[2]-prev[2]];
-  dir = vlen(dir) > 1e-6 ? vnorm(dir) : trace.dir;
-  const D = Math.min(5, Math.max(1.4, 0.55 * vlen(head)));
-  const kf = 1 - Math.exp(-9 * dt), kp = 1 - Math.exp(-13 * dt);
-  followCam.fwd = vnorm(lerp3(followCam.fwd, dir, kf));
-  followCam.pos = lerp3(followCam.pos, [head[0]-dir[0]*D, head[1]-dir[1]*D, head[2]-dir[2]*D], kp);
+  const head = traceHead();
+  const kp = 1 - Math.exp(-13 * dt);
+
+  /* 跟随机位：以光球为球心，方位/俯仰/半径由拖拽与滚轮控制，不自动转；
+     光球始终锁定屏幕中心 */
+  const rr = vlen(head);
+  const Dorb = Math.min(followCam.orbDist, Math.max(0.25, rr - 1.15));
+  const ce = Math.cos(followCam.orbEl), se = Math.sin(followCam.orbEl);
+  const ca = Math.cos(followCam.orbAz), sa = Math.sin(followCam.orbAz);
+  followCam.pos = lerp3(followCam.pos, [
+    head[0] + ce * sa * Dorb,
+    head[1] + se * Dorb,
+    head[2] + ce * ca * Dorb
+  ], kp);
+  const lx = head[0]-followCam.pos[0], ly = head[1]-followCam.pos[1], lz = head[2]-followCam.pos[2];
+  const lp = Math.hypot(lx, ly, lz);
+  if (lp > 1e-4){
+    followCam.fwd = [lx/lp, ly/lp, lz/lp];   /* 视线锁死光球：逐帧精确居中 */
+  }
 
   if (trace.t >= 1){
     followCam.holdT += dt;
@@ -3378,7 +3919,86 @@ function updateFollow(dt){
   }
 }
 
-btnFollow.addEventListener('click', () => followCam ? exitFollow() : startFollow());
+/* ---------- 跟随光球（选项）与 镜头对准黑洞（跟随的子选项） ----------
+   模拟未开始时点击只切换选项、不立即开始模拟；
+   按「开始模拟」时根据选项决定跟不跟。模拟中点击 = 立即跟随/退出。 */
+let followWanted = false;   /* 选项：开始模拟后自动跟随光球 */
+let aimWanted = false;      /* 选项：跟随时镜头对准黑洞（机位绕光球公转） */
+const btnAimBH = document.getElementById('btnAimBH');
+function syncCamBtns(){
+  const following = !!followCam;
+  btnFollow.textContent = following ? '退出跟随' : '跟随光球';
+  btnFollow.setAttribute('aria-pressed', String(following || followWanted));
+  btnAimBH.setAttribute('aria-pressed', String(!!(followCam && followCam.aim) || (followWanted && aimWanted)));
+}
+function aimCaption(txt){
+  captionEl.textContent = txt;
+  captionEl.classList.add('on');
+  clearTimeout(captionTimer);
+  captionTimer = setTimeout(() => captionEl.classList.remove('on'), 2200);
+}
+
+btnFollow.addEventListener('click', () => {
+  if (followCam){
+    exitFollow();
+    followWanted = false;
+    aimWanted = false;
+    syncCamBtns();
+    return;
+  }
+  if (!trace){
+    /* 模拟尚未开始：只是选项 */
+    followWanted = !followWanted;
+    if (!followWanted) aimWanted = false;
+    syncCamBtns();
+    aimCaption(followWanted ? '已选择：开始模拟后跟随光球' : '已取消跟随光球');
+    return;
+  }
+  /* 已有轨迹：立即跟随（从头重放） */
+  startFollow();
+  syncCamBtns();
+});
+
+btnAimBH.addEventListener('click', () => {
+  if (followCam){
+    if (followCam.phase !== 'return'){
+      followCam.aim = !followCam.aim;
+      aimWanted = followCam.aim;
+      if (followCam.aim){
+        /* 立即转到「黑洞在光球正后方」的方位（机位平滑滑过去） */
+        const head = traceHead();
+        const tl = vlen(head) || 1;
+        const toBH = [-head[0]/tl, -head[1]/tl, -head[2]/tl];
+        followCam.orbAz = Math.atan2(-toBH[0], -toBH[2]);
+        followCam.orbEl = Math.asin(Math.max(-1, Math.min(1, -toBH[1])));
+      }
+      syncCamBtns();
+      aimCaption(followCam.aim ? '黑洞已转到光球正后方' : '已退出对准黑洞');
+    }
+    return;
+  }
+  if (!trace){
+    if (!orb || death){ aimCaption('先放置光球'); return; }
+    aimWanted = !aimWanted;
+    if (aimWanted) followWanted = true;   /* 对准黑洞需要跟随 */
+    syncCamBtns();
+    aimCaption(aimWanted ? '已选择：跟随光球并对准黑洞' : '已取消对准黑洞');
+    return;
+  }
+  startFollow();
+  if (followCam && !followCam.aim){
+    followCam.aim = true;
+    aimWanted = true;
+    const head = traceHead();
+    const tl = vlen(head) || 1;
+    const toBH = [-head[0]/tl, -head[1]/tl, -head[2]/tl];
+    followCam.orbAz = Math.atan2(-toBH[0], -toBH[2]);
+    followCam.orbEl = Math.asin(Math.max(-1, Math.min(1, -toBH[1])));
+  }
+  syncCamBtns();
+  aimCaption('黑洞已转到光球正后方');
+});
+syncCamBtns();
 
 /* ============================================================
    绘制
@@ -3531,8 +4151,6 @@ function drawTrace(dt){
     return;
   }
 
-  trace.t = Math.min(1, trace.t + dt * (riding ? 0.16 : 0.28));
-
   if (!riding){
     traceCtx.save();
     traceCtx.setLineDash([3, 7]);
@@ -3594,9 +4212,19 @@ function drawTrace(dt){
     prev = sp;
   }
 
-  const hi = Math.min(upto - 1, n - 1);
-  const hp = projectPoint(trace.pts[hi], f, r, up, w, h, th);
+  /* 连续插值的光球头：与跟踪镜头一致，避免离散跳点抖动 */
+  const headV = traceHead();
+  const hp = projectPoint(headV, f, r, up, w, h, th);
   if (hp && !(o && hp.z > o.z && Math.hypot(hp.x - o.x, hp.y - o.y) < shadowR)){
+    /* 轨迹最后一段补画到光球当前位置 */
+    if (prev){
+      traceCtx.strokeStyle = 'rgba(255,190,120,' + (0.10 + 0.55 * Math.min(1, trace.t)).toFixed(3) + ')';
+      traceCtx.lineWidth = 1.2;
+      traceCtx.beginPath();
+      traceCtx.moveTo(prev.x, prev.y);
+      traceCtx.lineTo(hp.x, hp.y);
+      traceCtx.stroke();
+    }
     traceCtx.save();
     traceCtx.shadowBlur = 12;
     traceCtx.shadowColor = 'rgba(255,200,140,.9)';
@@ -3606,10 +4234,9 @@ function drawTrace(dt){
     traceCtx.fill();
     traceCtx.restore();
 
-    const head = trace.pts[hi];
     traceCtx.fillStyle = 'rgba(236,231,221,.8)';
     traceCtx.font = '9px ui-monospace, monospace';
-    traceCtx.fillText('r=' + vlen(head).toFixed(2) + ' Rs', hp.x + 8, hp.y - 6);
+    traceCtx.fillText('r=' + vlen(headV).toFixed(2) + ' Rs', hp.x + 8, hp.y - 6);
   }
 
   if (trace.photon && upto > trace.photonIndex){
@@ -3713,7 +4340,7 @@ function updateLabReadouts(){
 
   let st = '自由飞行';
   if (death) st = death.mode === 1 ? '越过视界' : '结构解体';
-  else if (followCam) st = followCam.phase === 'return' ? '镜头返回' : '镜头跟踪';
+  else if (followCam) st = followCam.phase === 'return' ? '镜头返回' : (followCam.aim ? '镜头对准黑洞' : '镜头跟踪');
   else if (labSub === 'edit') st = '编辑光球';
   else if (labSub === 'sim') st = trace && trace.t < 1 ? '模拟中' : '模拟结束';
   else if (rad < 5) st = '临近视界';
@@ -3839,6 +4466,11 @@ function frame(now){
 
   /* 实验室 */
   if (labMode){
+    /* 帧首统一推进光球飞行进度：相机更新、GL 渲染、叠加层三者
+       必须用同一帧的光球位置，否则互相差一帧 → 居中光球来回晃 */
+    if (trace && trace.pts.length > 1){
+      trace.t = Math.min(1, trace.t + dt * (followCam ? 0.16 : 0.28));
+    }
     if (death){
       death.t += dt;
       const ramp = death.mode === 1 ? 0.8 : 1.0;
@@ -3939,6 +4571,10 @@ function frame(now){
     camRight = [Math.cos(yawNow), 0, -Math.sin(yawNow)];
   }
   camUp = vcross(camRight, camFwd);
+
+  /* E5 成就判定：凝视深渊 / 在所有坠落之外 */
+  judgeGaze(now);
+  judgeEndure(dt);
 
   const W = canvas.width, H = canvas.height;
   const q = QUALITY[qIndex];
@@ -4104,6 +4740,9 @@ function frame(now){
   gl.uniform1i(uComp.deathMode, death ? death.mode : 0);
 
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  /* E5 成就判定：爱因斯坦环——需读渲染输出，放在合成完成之后 */
+  judgeEinstein(dt, camPos, camFwd, camRight, camUp, now);
 
   /* 光线叠加层 */
   if (labMode) drawTrace(dt);

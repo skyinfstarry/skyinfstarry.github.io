@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>井字棋 · Tic Tac Toe</title>
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --muted: #9a9a9a;
+    --bg: #ffffff;
+    --tab-dur: 320ms;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.42em;
+    text-indent: 0.42em;
+  }
+
+  /* ── 开场：文字与按钮先裁剪，由 JS 并发揭示 ── */
+  body.intro .title,
+  body.intro .controls button,
+  body.intro .status {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  /* ── 顶部尺寸选项 ── */
+  .top-controls {
+    display: flex;
+    gap: 22px;
+    justify-content: center;
+    position: relative;
+  }
+
+  .tab-indicator {
+    position: absolute;
+    left: 0;
+    bottom: 1px;
+    height: 1px;
+    background: var(--ink);
+    width: 0;
+    transform: translateX(0);
+    transition: transform var(--tab-dur) cubic-bezier(.22, 1, .36, 1),
+                width var(--tab-dur) cubic-bezier(.22, 1, .36, 1);
+    pointer-events: none;
+  }
+
+  .size-tabs .size-option.active::after { display: none; }
+
+  /* ── 模式切换组 ── */
+  .mode-tabs {
+    position: relative;
+    display: flex;
+    gap: 22px;
+    align-items: center;
+  }
+  .mode-tabs .mode.active::after { display: none; }
+
+  /* ── 先手切换组 ── */
+  .first-tabs {
+    position: relative;
+    display: flex;
+    gap: 22px;
+    align-items: center;
+  }
+  .first-tabs .first-option.active::after { display: none; }
+
+  /* ── 棋盘（宽度平滑过渡，带动整体布局平滑移动） ── */
+  .board {
+    position: relative;
+    display: grid;
+    width: min(84vw, var(--board-max, 400px), 68vh);
+    aspect-ratio: 1 / 1;
+    background: var(--bg);
+    transition: width 420ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  /* 开场时禁用尺寸过渡，避免加载瞬间棋盘从 400 缩到 340 */
+  body.intro .board { transition: none; }
+
+  .cell {
+    position: relative;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: default;
+    transition: background-color .18s ease;
+    touch-action: manipulation;
+    z-index: 1;
+  }
+
+  .cell:disabled { opacity: 1; }
+
+  .board.player-turn .cell:not(.filled):hover {
+    background: rgba(0, 0, 0, .045);
+    cursor: pointer;
+  }
+
+  /* ── 棋子 ── */
+  .mark {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity .45s ease;
+  }
+
+  .board.over .cell:not(.win) .mark { opacity: .12; }
+
+  /* 连线层 */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* ── 状态 ── */
+  .status {
+    font-size: 12px;
+    letter-spacing: .2em;
+    text-indent: .2em;
+    color: var(--muted);
+    min-height: 16px;
+    transition: color .25s ease;
+  }
+  .status.strong { color: var(--ink); }
+
+  /* ── 控制按钮 ── */
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 22px;
+  }
+
+  .controls button {
+    appearance: none;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: .16em;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px 2px;
+    position: relative;
+    transition: color .2s ease;
+  }
+  .controls button:hover { color: var(--ink); }
+
+  .controls button.active { color: var(--ink); }
+  .controls button.active::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 1px;
+    height: 1px;
+    background: var(--ink);
+  }
+
+  .reset {
+    border: 1px solid rgba(0, 0, 0, .18) !important;
+    border-radius: 100px;
+    padding: 6px 16px !important;
+  }
+  .reset:hover { border-color: var(--ink) !important; }
+
+  /* ── 右上角齿轮 ── */
+  .gear-btn {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    appearance: none;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0;
+    z-index: 110;
+    transition: color .2s ease;
+    touch-action: manipulation;
+  }
+  .gear-btn:hover,
+  .gear-btn.open { color: var(--ink); }
+
+  .gear-btn svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+  }
+
+  /* ── 设置面板 ── */
+  .settings-panel {
+    position: fixed;
+    top: 60px;
+    right: 18px;
+    width: 208px;
+    background: var(--bg);
+    border: 1px solid rgba(0, 0, 0, .12);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .07);
+    padding: 14px 16px 16px;
+    z-index: 100;
+  }
+  .settings-panel[hidden] { display: none !important; }
+
+  .settings-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .settings-title {
+    font-size: 10px;
+    letter-spacing: .2em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .speed-value {
+    font-size: 11px;
+    letter-spacing: .06em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .speed-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 16px;
+    background: transparent;
+    cursor: pointer;
+    display: block;
+  }
+
+  .speed-slider::-webkit-slider-runnable-track {
+    height: 1px;
+    background: rgba(0, 0, 0, .22);
+  }
+  .speed-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -5.5px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: none;
+  }
+
+  .speed-slider::-moz-range-track {
+    height: 1px;
+    background: rgba(0, 0, 0, .22);
+  }
+  .speed-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: none;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  .speed-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body class="intro">
+
+<div class="app">
+  <h1 class="title">井字棋</h1>
+
+  <div class="controls top-controls size-tabs" id="sizeControls">
+    <button class="size-option active" data-size="3">经典</button>
+    <button class="size-option" data-size="4">大</button>
+    <span class="tab-indicator" id="tabIndicator"></span>
+  </div>
+
+  <div class="board" id="board">
+    <svg class="overlay" id="overlay" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </div>
+
+  <p class="status" id="status">你的回合</p>
+
+  <div class="controls">
+    <div class="mode-tabs" id="modeControls">
+      <button class="mode" data-mode="easy">轻松</button>
+      <button class="mode active" data-mode="hard">大师</button>
+      <span class="tab-indicator" id="modeIndicator"></span>
+    </div>
+
+    <div class="first-tabs" id="firstControls">
+      <button class="first-option active" data-first="X">你先</button>
+      <button class="first-option" data-first="O">AI先</button>
+      <span class="tab-indicator" id="firstIndicator"></span>
+    </div>
+
+    <button class="reset" id="reset">重新开始</button>
+  </div>
+</div>
+
+<button class="gear-btn" id="gearBtn" aria-label="设置" aria-haspopup="true" aria-expanded="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="3"></circle>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83
+             2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33
+             1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09
+             A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06
+             a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82
+             1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09
+             A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06
+             a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9
+             a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09
+             a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06
+             a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9
+             a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09
+             a1.65 1.65 0 0 0-1.51 1z"></path>
+  </svg>
+</button>
+
+<div class="settings-panel" id="settingsPanel" hidden>
+  <div class="settings-row">
+    <span class="settings-title">动画速度</span>
+    <span class="speed-value" id="speedValue">1.0×</span>
+  </div>
+  <input class="speed-slider" id="speedSlider" type="range"
+         min="0.1" max="10" step="0.1" value="1" aria-label="动画速度">
+  <div class="speed-ticks">
+    <span>0.1×</span>
+    <span>10×</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const SVGNS = 'http://www.w3.org/2000/svg';
+
+  const boardEl   = document.getElementById('board');
+  const overlayEl = document.getElementById('overlay');
+  const statusEl  = document.getElementById('status');
+  const resetEl   = document.getElementById('reset');
+  const modeEls   = document.querySelectorAll('.mode');
+  const sizeEls   = document.querySelectorAll('.size-option');
+  const firstEls  = document.querySelectorAll('.first-option');
+
+  const sizeControls  = document.getElementById('sizeControls');
+  const tabIndicator  = document.getElementById('tabIndicator');
+  const modeControls  = document.getElementById('modeControls');
+  const modeIndicator = document.getElementById('modeIndicator');
+  const firstControls = document.getElementById('firstControls');
+  const firstIndicator = document.getElementById('firstIndicator');
+
+  const gearBtn       = document.getElementById('gearBtn');
+  const settingsPanel = document.getElementById('settingsPanel');
+  const speedSlider   = document.getElementById('speedSlider');
+  const speedValue    = document.getElementById('speedValue');
+
+  /* ───────── 动画速度（0.1× – 10×） ───────── */
+  let animSpeed = 1;
+  function d(ms) { return ms / animSpeed; }
+
+  function applySpeed(val) {
+    animSpeed = Math.min(10, Math.max(0.1, val));
+    speedValue.textContent = animSpeed.toFixed(1) + '×';
+    const tabDur = Math.max(50, 320 / animSpeed);
+    document.documentElement.style.setProperty('--tab-dur', tabDur + 'ms');
+  }
+
+  speedSlider.addEventListener('input', function () {
+    applySpeed(Number(speedSlider.value));
+  });
+
+  applySpeed(Number(speedSlider.value));
+
+  /* ───────── 通用指示条滑动 ───────── */
+  function moveIndicatorIn(container, indicator, animate) {
+    const active = container.querySelector('.active');
+    if (!active) return;
+
+    const x = active.offsetLeft;
+    const w = active.offsetWidth;
+
+    if (animate) {
+      // 确保使用 CSS 过渡（清除可能残留的内联 none）
+      if (indicator.style.transition === 'none') {
+        indicator.style.transition = '';
+      }
+    } else {
+      indicator.style.transition = 'none';
+    }
+
+    indicator.style.width = w + 'px';
+    indicator.style.transform = 'translateX(' + x + 'px)';
+
+    if (!animate) {
+      void indicator.offsetWidth;
+      indicator.style.transition = '';
+    }
+  }
+
+  function moveSizeIndicator(animate) {
+    moveIndicatorIn(sizeControls, tabIndicator, animate);
+  }
+  function moveModeIndicator(animate) {
+    moveIndicatorIn(modeControls, modeIndicator, animate);
+  }
+  function moveFirstIndicator(animate) {
+    moveIndicatorIn(firstControls, firstIndicator, animate);
+  }
+
+  window.addEventListener('resize', function () {
+    moveSizeIndicator(false);
+    moveModeIndicator(false);
+    moveFirstIndicator(false);
+  });
+
+  /* ───────── 开场：并发揭示 ───────── */
+  function revealEl(el, delay, duration) {
+    if (!el) return Promise.resolve();
+    const anim = el.animate(
+      [
+        { clipPath: 'inset(0 100% 0 0)' },
+        { clipPath: 'inset(0 0 0 0)' }
+      ],
+      {
+        duration: d(duration || 300),
+        delay: d(delay || 0),
+        easing: 'cubic-bezier(.22, 1, .36, 1)',
+        fill: 'both'
+      }
+    );
+    return anim.finished.catch(function () {});
+  }
+
+  async function runIntro() {
+    const titleEl = document.querySelector('.title');
+
+    // 所有需要揭示的元素：标题、尺寸选项、状态、模式、先手、重置按钮
+    const allEls = [titleEl]
+      .concat(Array.from(sizeEls))
+      .concat([statusEl])
+      .concat(Array.from(modeEls))
+      .concat(Array.from(firstEls))
+      .concat([resetEl]);
+
+    // 三个指示条与文字同时开始滑动
+    requestAnimationFrame(function () {
+      moveSizeIndicator(true);
+      moveModeIndicator(true);
+      moveFirstIndicator(true);
+    });
+
+    // 所有元素并发揭示（不再逐组串行等待）
+    await Promise.all(allEls.map(function (el) {
+      return revealEl(el, 0, 420);
+    }));
+
+    document.body.classList.remove('intro');
+    resetting = false;
+
+    maybeStartAI();
+  }
+
+  /* ───────── 动态棋盘参数 ───────── */
+  let N = 3;
+  const UNIT = 100;
+  let WINS = [];
+  let cells = [];
+  let gridLines = [];
+  let aiTimer = null;
+  let resetting = false;
+
+  const state = {
+    board: [],
+    turn: 'X',
+    over: false,
+    busy: false,
+    mode: 'hard',
+    firstPlayer: 'X'
+  };
+
+  /* ───────── 生成所有三连线 ───────── */
+  function generateWins(n) {
+    const wins = [];
+    const dirs = [[1, 0], [0, 1], [1, 1], [1, -1]];
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        for (let di = 0; di < dirs.length; di++) {
+          const dr = dirs[di][0], dc = dirs[di][1];
+          const r2 = r + 2 * dr;
+          const c2 = c + 2 * dc;
+          if (r2 < 0 || r2 >= n || c2 < 0 || c2 >= n) continue;
+          wins.push([
+            r * n + c,
+            (r + dr) * n + (c + dc),
+            r2 * n + c2
+          ]);
+        }
+      }
+    }
+    return wins;
+  }
+
+  /* ───────── 构建格子 ───────── */
+  function buildBoard() {
+    boardEl.querySelectorAll('.cell').forEach(function (c) { c.remove(); });
+    cells = [];
+
+    boardEl.style.gridTemplateColumns = 'repeat(' + N + ', 1fr)';
+    boardEl.style.gridTemplateRows = 'repeat(' + N + ', 1fr)';
+
+    for (let i = 0; i < N * N; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'cell';
+      btn.dataset.index = i;
+      btn.setAttribute('aria-label', '格子 ' + (i + 1));
+      btn.addEventListener('click', (function (idx) {
+        return function () { onCellClick(idx); };
+      })(i));
+      boardEl.appendChild(btn);
+      cells.push(btn);
+    }
+  }
+
+  function syncViewBox() {
+    overlayEl.setAttribute('viewBox', '0 0 ' + (N * UNIT) + ' ' + (N * UNIT));
+  }
+
+  /* ───────── 构建棋盘网格线 ───────── */
+  function buildGridLines() {
+    syncViewBox();
+    gridLines = [];
+
+    const VIEW = N * UNIT;
+    const pad = 1;
+
+    function addLine(x1, y1, x2, y2) {
+      const ln = document.createElementNS(SVGNS, 'line');
+      ln.setAttribute('x1', x1);
+      ln.setAttribute('y1', y1);
+      ln.setAttribute('x2', x2);
+      ln.setAttribute('y2', y2);
+      ln.setAttribute('stroke', '#0a0a0a');
+      ln.setAttribute('stroke-width', '2');
+      ln.setAttribute('stroke-linecap', 'butt');
+      ln.classList.add('grid-line');
+      overlayEl.appendChild(ln);
+
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      ln._len = len;
+      ln.style.strokeDasharray = len;
+      ln.style.strokeDashoffset = len;
+      gridLines.push(ln);
+    }
+
+    addLine(pad, pad, VIEW - pad, pad);
+    addLine(pad, VIEW - pad, VIEW - pad, VIEW - pad);
+    addLine(pad, pad, pad, VIEW - pad);
+    addLine(VIEW - pad, pad, VIEW - pad, VIEW - pad);
+
+    for (let i = 1; i < N; i++) {
+      addLine(pad, i * UNIT, VIEW - pad, i * UNIT);
+    }
+    for (let i = 1; i < N; i++) {
+      addLine(i * UNIT, pad, i * UNIT, VIEW - pad);
+    }
+  }
+
+  /* ───────── 网格线绘制动画 ───────── */
+  function drawGridLines() {
+    const promises = gridLines.map(function (ln, i) {
+      ln.getAnimations().forEach(function (a) { a.cancel(); });
+      const len = ln._len;
+      ln.style.strokeDashoffset = len;
+
+      const anim = ln.animate(
+        [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
+        {
+          duration: d(420),
+          delay: d(i * 8),
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+          fill: 'forwards'
+        }
+      );
+
+      anim.finished.then(function () {
+        ln.style.strokeDashoffset = 0;
+      }).catch(function () {});
+
+      return anim.finished.catch(function () {});
+    });
+    return Promise.all(promises);
+  }
+
+  /* ───────── 棋子 SVG ───────── */
+  function markSVG(player) {
+    if (player === 'X') {
+      return '<svg class="mark x" viewBox="0 0 100 100" aria-hidden="true">' +
+             '<line x1="24" y1="24" x2="76" y2="76"/>' +
+             '<line x1="76" y1="24" x2="24" y2="76"/>' +
+             '</svg>';
+    }
+    return '<svg class="mark o" viewBox="0 0 100 100" aria-hidden="true">' +
+           '<circle cx="50" cy="50" r="26"/>' +
+           '</svg>';
+  }
+
+  function getLen(el) {
+    try {
+      return el.getTotalLength();
+    } catch (e) {
+      return el.tagName.toLowerCase() === 'circle' ? 164 : 74;
+    }
+  }
+
+  /* ───────── 落子动画 ───────── */
+  function renderMark(cell, player) {
+    cell.innerHTML = markSVG(player);
+    const mark = cell.querySelector('.mark');
+    const shapes = mark.querySelectorAll('line, circle');
+
+    shapes.forEach(function (el, idx) {
+      el.getAnimations().forEach(function (a) { a.cancel(); });
+      const len = getLen(el);
+      el.style.strokeDasharray = len;
+      el.style.strokeDashoffset = len;
+
+      const baseDur = player === 'X' ? 300 : 360;
+      const baseDel = (player === 'X' && idx === 1) ? 140 : 0;
+
+      el.dataset.baseDur = baseDur;
+      el.dataset.baseDel = baseDel;
+
+      const anim = el.animate(
+        [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
+        {
+          duration: d(baseDur),
+          delay: d(baseDel),
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+          fill: 'forwards'
+        }
+      );
+
+      anim.finished.then(function () {
+        el.style.strokeDashoffset = 0;
+      }).catch(function () {});
+    });
+  }
+
+  /* ───────── 胜负判定 ───────── */
+  function findWinnerIn(b, wins) {
+    for (let k = 0; k < wins.length; k++) {
+      const line = wins[k];
+      const a = line[0], c = line[1], e = line[2];
+      if (b[a] && b[a] === b[c] && b[a] === b[e]) {
+        return { player: b[a], line: line };
+      }
+    }
+    return null;
+  }
+
+  /* ───────── 3×3 大师：Minimax + Alpha-Beta ───────── */
+  function minimax(b, player, depth, alpha, beta) {
+    const w = findWinnerIn(b, WINS);
+    if (w) return w.player === 'O' ? 10 - depth : depth - 10;
+    if (b.every(function (v) { return v; })) return 0;
+
+    if (player === 'O') {
+      let best = -Infinity;
+      for (let i = 0; i < b.length; i++) {
+        if (b[i]) continue;
+        b[i] = 'O';
+        best = Math.max(best, minimax(b, 'X', depth + 1, alpha, beta));
+        b[i] = '';
+        alpha = Math.max(alpha, best);
+        if (beta <= alpha) break;
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (let i = 0; i < b.length; i++) {
+        if (b[i]) continue;
+        b[i] = 'X';
+        best = Math.min(best, minimax(b, 'O', depth + 1, alpha, beta));
+        b[i] = '';
+        beta = Math.min(beta, best);
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+  }
+
+  function bestMoveMinimax(b) {
+    let bestScore = -Infinity;
+    let pool = [];
+    for (let i = 0; i < b.length; i++) {
+      if (b[i]) continue;
+      b[i] = 'O';
+      const s = minimax(b, 'X', 0, -Infinity, Infinity);
+      b[i] = '';
+      if (s > bestScore) { bestScore = s; pool = [i]; }
+      else if (s === bestScore) { pool.push(i); }
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /* ───────── 大棋盘启发式评分 ───────── */
+  function scoreForPlayer(b, player, wins) {
+    let score = 0;
+    const opp = player === 'O' ? 'X' : 'O';
+    for (let k = 0; k < wins.length; k++) {
+      const line = wins[k];
+      let own = 0;
+      let blocked = false;
+      for (let j = 0; j < 3; j++) {
+        const v = b[line[j]];
+        if (v === opp) { blocked = true; break; }
+        if (v === player) own++;
+      }
+      if (blocked) continue;
+      if (own === 1) score += 1;
+      else if (own === 2) score += 8;
+      else if (own === 3) score += 100;
+    }
+    return score;
+  }
+
+  function heuristicMove(b, wins) {
+    const empties = [];
+    for (let i = 0; i < b.length; i++) if (!b[i]) empties.push(i);
+    if (!empties.length) return null;
+
+    for (let k = 0; k < empties.length; k++) {
+      const i = empties[k];
+      b[i] = 'O';
+      if (findWinnerIn(b, wins)) { b[i] = ''; return i; }
+      b[i] = '';
+    }
+
+    const blocks = [];
+    for (let k = 0; k < empties.length; k++) {
+      const i = empties[k];
+      b[i] = 'X';
+      if (findWinnerIn(b, wins)) blocks.push(i);
+      b[i] = '';
+    }
+    if (blocks.length) {
+      return blocks[Math.floor(Math.random() * blocks.length)];
+    }
+
+    let bestScore = -Infinity;
+    let bestMoves = [];
+    for (let k = 0; k < empties.length; k++) {
+      const i = empties[k];
+
+      b[i] = 'O';
+      const attack = scoreForPlayer(b, 'O', wins);
+      b[i] = '';
+
+      b[i] = 'X';
+      const defense = scoreForPlayer(b, 'X', wins);
+      b[i] = '';
+
+      const total = attack + defense * 0.9;
+      if (total > bestScore) {
+        bestScore = total;
+        bestMoves = [i];
+      } else if (total === bestScore) {
+        bestMoves.push(i);
+      }
+    }
+    return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+  }
+
+  /* ───────── 选择 AI 落子 ───────── */
+  function chooseMove() {
+    const empties = [];
+    for (let i = 0; i < state.board.length; i++) {
+      if (!state.board[i]) empties.push(i);
+    }
+    if (!empties.length) return null;
+
+    if (state.mode === 'easy' && Math.random() < 0.55) {
+      return empties[Math.floor(Math.random() * empties.length)];
+    }
+    if (N === 3) return bestMoveMinimax(state.board.slice());
+    return heuristicMove(state.board.slice(), WINS);
+  }
+
+  /* ───────── 落子 ───────── */
+  function play(index, player) {
+    state.board[index] = player;
+
+    const cell = cells[index];
+    renderMark(cell, player);
+    cell.classList.add('filled');
+    cell.disabled = true;
+
+    const win = findWinnerIn(state.board, WINS);
+    if (win) {
+      state.turn = null;
+      endGame(player === 'X' ? '你赢了' : 'AI 获胜', win.line);
+      return;
+    }
+    if (state.board.every(function (v) { return v; })) {
+      state.turn = null;
+      endGame('平局', null);
+      return;
+    }
+    state.turn = player === 'X' ? 'O' : 'X';
+  }
+
+  function endGame(text, line) {
+    state.over = true;
+    boardEl.classList.remove('player-turn', 'thinking');
+    boardEl.classList.add('over');
+
+    if (line) {
+      line.forEach(function (i) { cells[i].classList.add('win'); });
+      requestAnimationFrame(function () { drawWinLine(line); });
+    }
+    setStatus(text, true);
+  }
+
+  /* ───────── 胜利连线 ───────── */
+  function centerOf(i) {
+    return [
+      (i % N) * UNIT + UNIT / 2,
+      Math.floor(i / N) * UNIT + UNIT / 2
+    ];
+  }
+
+  function drawWinLine(line) {
+    const A = centerOf(line[0]);
+    const B = centerOf(line[2]);
+
+    let dx = B[0] - A[0], dy = B[1] - A[1];
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len;
+    const ext = 30;
+
+    const x1 = A[0] - ux * ext, y1 = A[1] - uy * ext;
+    const x2 = B[0] + ux * ext, y2 = B[1] + uy * ext;
+    const total = Math.hypot(x2 - x1, y2 - y1);
+
+    const ln = document.createElementNS(SVGNS, 'line');
+    ln.setAttribute('x1', x1);
+    ln.setAttribute('y1', y1);
+    ln.setAttribute('x2', x2);
+    ln.setAttribute('y2', y2);
+    ln.setAttribute('stroke', '#0a0a0a');
+    ln.setAttribute('stroke-width', '4');
+    ln.setAttribute('stroke-linecap', 'round');
+    ln.classList.add('win-line');
+    ln._len = total;
+    ln.style.strokeDasharray = total;
+    ln.style.strokeDashoffset = total;
+    overlayEl.appendChild(ln);
+
+    const anim = ln.animate(
+      [{ strokeDashoffset: total }, { strokeDashoffset: 0 }],
+      { duration: d(420), easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' }
+    );
+    anim.finished.then(function () {
+      ln.style.strokeDashoffset = 0;
+    }).catch(function () {});
+  }
+
+  /* ───────── 清空：从当前状态反向回缩 + 渐隐 ───────── */
+  function eraseMarks() {
+    const promises = [];
+
+    cells.forEach(function (cell) {
+      const mark = cell.querySelector('.mark');
+      if (!mark) return;
+
+      const shapes = mark.querySelectorAll('line, circle');
+      if (!shapes.length) return;
+
+      const curOp = parseFloat(getComputedStyle(mark).opacity);
+      const startOp = isNaN(curOp) ? 1 : curOp;
+      mark.style.opacity = String(startOp);
+      mark.style.transition = 'none';
+
+      const infos = [];
+      let maxEndOriginal = 0;
+
+      shapes.forEach(function (el) {
+        const len = getLen(el);
+        const curOffRaw = parseFloat(getComputedStyle(el).strokeDashoffset);
+        const startOff = isNaN(curOffRaw) ? 0 : Math.max(0, Math.min(len, curOffRaw));
+
+        const dur = parseFloat(el.dataset.baseDur) || 300;
+        const del = parseFloat(el.dataset.baseDel) || 0;
+
+        const ratio = Math.max(0, Math.min(1, (len - startOff) / len));
+        const remainDur = dur * ratio;
+
+        maxEndOriginal = Math.max(maxEndOriginal, dur + del);
+
+        infos.push({
+          el: el,
+          len: len,
+          startOff: startOff,
+          dur: dur,
+          del: del,
+          remainDur: remainDur
+        });
+      });
+
+      let maxTotal = 0;
+      infos.forEach(function (info) {
+        info.reverseDelay = maxEndOriginal - (info.dur + info.del);
+        if (info.remainDur <= 1) {
+          info.durAnim = 0;
+          info.reverseDelay = 0;
+        } else {
+          info.durAnim = Math.max(80, info.remainDur);
+        }
+        if (info.durAnim > 0) {
+          maxTotal = Math.max(maxTotal, info.durAnim + info.reverseDelay);
+        }
+      });
+
+      if (startOp > 0.001 && maxTotal > 0) {
+        const opAnim = mark.animate(
+          [{ opacity: startOp }, { opacity: 0 }],
+          { duration: d(Math.max(120, maxTotal)), easing: 'ease-in', fill: 'forwards' }
+        );
+        promises.push(opAnim.finished.catch(function () {}));
+      } else {
+        mark.style.opacity = '0';
+      }
+
+      infos.forEach(function (info) {
+        const el = info.el;
+        el.getAnimations().forEach(function (a) { a.cancel(); });
+        el.style.strokeDasharray = info.len;
+
+        if (info.durAnim <= 0) {
+          el.style.strokeDashoffset = info.len;
+          return;
+        }
+
+        el.style.strokeDashoffset = info.startOff;
+
+        const anim = el.animate(
+          [{ strokeDashoffset: info.startOff }, { strokeDashoffset: info.len }],
+          {
+            duration: d(info.durAnim),
+            delay: d(info.reverseDelay),
+            easing: 'cubic-bezier(.22, 1, .36, 1)',
+            fill: 'forwards'
+          }
+        );
+        anim.finished.then(function () {
+          el.style.strokeDashoffset = info.len;
+        }).catch(function () {});
+        promises.push(anim.finished.catch(function () {}));
+      });
+    });
+
+    return Promise.all(promises);
+  }
+
+  /* ───────── 擦除网格线（从当前状态倒序回缩） ───────── */
+  function eraseGridLines() {
+    const promises = [];
+    const n = gridLines.length;
+    gridLines.forEach(function (ln, i) {
+      const len = ln._len;
+      const curOffRaw = parseFloat(getComputedStyle(ln).strokeDashoffset);
+      const startOff = isNaN(curOffRaw) ? 0 : Math.max(0, Math.min(len, curOffRaw));
+
+      ln.getAnimations().forEach(function (a) { a.cancel(); });
+      ln.style.strokeDashoffset = startOff;
+
+      const ratio = len > 0 ? (len - startOff) / len : 0;
+      if (ratio <= 0.001) {
+        ln.style.strokeDashoffset = len;
+        return;
+      }
+
+      const reverseDelay = (n - 1 - i) * 8;
+      const anim = ln.animate(
+        [{ strokeDashoffset: startOff }, { strokeDashoffset: len }],
+        {
+          duration: d(420 * ratio),
+          delay: d(reverseDelay),
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+          fill: 'forwards'
+        }
+      );
+      anim.finished.then(function () {
+        ln.style.strokeDashoffset = len;
+      }).catch(function () {});
+      promises.push(anim.finished.catch(function () {}));
+    });
+    return Promise.all(promises);
+  }
+
+  /* ───────── 擦除胜利连线（从当前状态回缩） ───────── */
+  function eraseWinLines() {
+    const promises = [];
+    overlayEl.querySelectorAll('.win-line').forEach(function (ln) {
+      const len = ln._len || 0;
+      const curOffRaw = parseFloat(getComputedStyle(ln).strokeDashoffset);
+      const startOff = isNaN(curOffRaw) ? 0 : Math.max(0, Math.min(len, curOffRaw));
+
+      ln.getAnimations().forEach(function (a) { a.cancel(); });
+      ln.style.strokeDashoffset = startOff;
+
+      const ratio = len > 0 ? (len - startOff) / len : 0;
+      if (ratio <= 0.001) {
+        ln.style.strokeDashoffset = len;
+        return;
+      }
+
+      const anim = ln.animate(
+        [{ strokeDashoffset: startOff }, { strokeDashoffset: len }],
+        {
+          duration: d(420 * ratio),
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+          fill: 'forwards'
+        }
+      );
+      anim.finished.then(function () {
+        ln.style.strokeDashoffset = len;
+      }).catch(function () {});
+      promises.push(anim.finished.catch(function () {}));
+    });
+    return Promise.all(promises);
+  }
+
+  /* ───────── AI 先手自动落子 ───────── */
+  function maybeStartAI() {
+    if (state.firstPlayer !== 'O') return;
+    if (state.over || state.busy) return;
+    if (resetting) return;
+
+    state.busy = true;
+    boardEl.classList.remove('player-turn');
+    boardEl.classList.add('thinking');
+    setStatus('AI 思考中');
+
+    aiTimer = setTimeout(function () {
+      state.busy = false;
+      boardEl.classList.remove('thinking');
+
+      const move = chooseMove();
+      if (move !== null) play(move, 'O');
+
+      if (!state.over) {
+        boardEl.classList.add('player-turn');
+        setStatus('你的回合');
+      }
+    }, d(420));
+  }
+
+  /* ───────── 重新开始（全部渐变擦除，再重绘） ───────── */
+  async function resetGame() {
+    if (resetting) return;
+    resetting = true;
+
+    clearTimeout(aiTimer);
+    state.busy = true;
+    boardEl.classList.remove('player-turn', 'thinking');
+    setStatus('重置中');
+
+    await Promise.all([eraseMarks(), eraseGridLines(), eraseWinLines()]);
+
+    boardEl.classList.remove('over', 'thinking');
+
+    cells.forEach(function (c) {
+      c.innerHTML = '';
+      c.classList.remove('filled', 'win');
+      c.disabled = false;
+    });
+
+    gridLines.forEach(function (ln) { ln.remove(); });
+    gridLines = [];
+    overlayEl.querySelectorAll('.win-line').forEach(function (ln) { ln.remove(); });
+
+    buildGridLines();
+    await drawGridLines();
+
+    state.board = Array(N * N).fill('');
+    state.turn = state.firstPlayer;
+    state.over = false;
+    state.busy = false;
+
+    boardEl.classList.remove('over', 'thinking');
+    setStatus('你的回合');
+
+    resetting = false;
+
+    maybeStartAI();
+  }
+
+  /* ───────── 纯初始化（不播擦除动画） ───────── */
+  function applySize(n, indicatorMode) {
+    N = n;
+    WINS = generateWins(N);
+    state.board = Array(N * N).fill('');
+    state.turn = state.firstPlayer;
+    state.over = false;
+    state.busy = false;
+
+    overlayEl.innerHTML = '';
+    gridLines = [];
+
+    boardEl.style.setProperty('--board-max', N === 3 ? '340px' : '400px');
+
+    buildBoard();
+    buildGridLines();
+
+    boardEl.classList.remove('over', 'thinking');
+    setStatus('你的回合');
+
+    sizeEls.forEach(function (btn) {
+      btn.classList.toggle('active', Number(btn.dataset.size) === N);
+    });
+
+    if (indicatorMode === false) {
+      moveSizeIndicator(false);
+    } else if (indicatorMode === true) {
+      // 强制重排确保 active 类变化已应用，再在下一帧平滑移动
+      void sizeControls.offsetWidth;
+      requestAnimationFrame(function () {
+        moveSizeIndicator(true);
+      });
+    }
+    // indicatorMode === 'none' 时不做处理，等待开场动画
+
+    return drawGridLines();
+  }
+
+  /* ───────── 切换尺寸（先渐变擦除，再重绘） ───────── */
+  async function setSize(n) {
+    if (resetting || n === N) return;
+    resetting = true;
+
+    clearTimeout(aiTimer);
+    state.busy = true;
+    boardEl.classList.remove('player-turn', 'thinking');
+    setStatus('切换中');
+
+    await Promise.all([eraseMarks(), eraseGridLines(), eraseWinLines()]);
+
+    boardEl.classList.remove('over', 'thinking');
+
+    await applySize(n, true);
+
+    resetting = false;
+
+    maybeStartAI();
+  }
+
+  /* ───────── 切换先手（先渐变擦除，再重绘） ───────── */
+  function setFirstPlayer(p) {
+    if (resetting || p === state.firstPlayer) return;
+    state.firstPlayer = p;
+    resetGame();
+  }
+
+  /* ───────── 交互 ───────── */
+  function onCellClick(i) {
+    if (resetting || state.over || state.busy || state.board[i] || state.turn !== 'X') return;
+
+    play(i, 'X');
+    if (state.over) return;
+
+    state.busy = true;
+    boardEl.classList.remove('player-turn');
+    boardEl.classList.add('thinking');
+    setStatus('AI 思考中');
+
+    aiTimer = setTimeout(function () {
+      state.busy = false;
+      boardEl.classList.remove('thinking');
+
+      const move = chooseMove();
+      if (move !== null) play(move, 'O');
+
+      if (!state.over) {
+        boardEl.classList.add('player-turn');
+        setStatus('你的回合');
+      }
+    }, d(420));
+  }
+
+  function setStatus(text, strong) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle('strong', !!strong);
+  }
+
+  /* ───────── 设置面板 ───────── */
+  function toggleSettings(force) {
+    const open = typeof force === 'boolean' ? force : settingsPanel.hidden;
+    settingsPanel.hidden = !open;
+    gearBtn.classList.toggle('open', open);
+    gearBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  gearBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    toggleSettings();
+  });
+
+  settingsPanel.addEventListener('click', function (e) {
+    e.stopPropagation();
+  });
+
+  document.addEventListener('click', function () {
+    if (!settingsPanel.hidden) toggleSettings(false);
+  });
+
+  /* ───────── 事件绑定 ───────── */
+  resetEl.addEventListener('click', resetGame);
+
+  modeEls.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (resetting) return;
+      if (btn.classList.contains('active')) return;
+      modeEls.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      moveModeIndicator(true);
+    });
+  });
+
+  firstEls.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (resetting || btn.classList.contains('active')) return;
+      const p = btn.dataset.first;
+      if (p === state.firstPlayer) return;
+      firstEls.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      moveFirstIndicator(true);
+      setFirstPlayer(p);
+    });
+  });
+
+  sizeEls.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (resetting) return;
+      const n = Number(btn.dataset.size);
+      if (n === N) return;
+      setSize(n);
+    });
+  });
+
+  /* ───────── 启动：默认经典、大师、你先，并播放开场 ───────── */
+  resetting = true;
+  applySize(3, 'none');
+  runIntro();
+
+})();
+</script>
+</body>
+</html>
